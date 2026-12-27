@@ -12,3 +12,4 @@ models/
 *.pt
 chroma_db/
 .vscode/
+rapport

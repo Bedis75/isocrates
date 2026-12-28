@@ -125,10 +125,19 @@ def call_llm(system, user, field):
     return result
 
 
-def call_llm_turn(system, messages, schema, tools=None, tools_allowed=True):
+def refusal_text(message):
+    """Raison donnée par l'API quand ses filtres de sécurité bloquent une demande (vide sinon)."""
+    if message.stop_reason != "refusal" or message.stop_details is None:
+        return ""
+    return str(message.stop_details.category) + " : " + str(message.stop_details.explanation)
+
+
+def call_llm_turn(system, messages, schema, tools=None, tools_allowed=True, one_tool=False,
+                  show_summary=False):
     """Un tour de conversation, avec outils possibles (agent Enquêteur).
 
     Renvoie : content (blocs de la réponse), stop_reason, input_tokens, output_tokens, cost, seconds.
+    one_tool=True : un seul outil par tour. show_summary=True : l'API joint un résumé de la réflexion du modèle.
     Même cache et même suivi du budget que call_llm."""
     request = {
         "model": MODEL,
@@ -137,10 +146,14 @@ def call_llm_turn(system, messages, schema, tools=None, tools_allowed=True):
         "messages": messages,
         "output_config": {"effort": EFFORT, "format": {"type": "json_schema", "schema": schema}},
     }
+    if show_summary:
+        request["thinking"] = {"type": "adaptive", "display": "summarized"}
     if tools is not None:
         request["tools"] = tools
         if not tools_allowed:
             request["tool_choice"] = {"type": "none"}   # dernier tour : le LLM doit conclure
+        elif one_tool:
+            request["tool_choice"] = {"type": "auto", "disable_parallel_tool_use": True}
 
     request_text = json.dumps(request, sort_keys=True, ensure_ascii=False)
     path = CACHE_DIR / (hashlib.sha256(request_text.encode("utf-8")).hexdigest() + ".json")
@@ -161,6 +174,7 @@ def call_llm_turn(system, messages, schema, tools=None, tools_allowed=True):
     result = {
         "content": content,
         "stop_reason": message.stop_reason,
+        "refusal": refusal_text(message),
         "input_tokens": message.usage.input_tokens,
         "output_tokens": message.usage.output_tokens,
         "cost": compute_cost(message.usage.input_tokens, message.usage.output_tokens),

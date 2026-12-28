@@ -128,6 +128,7 @@ Notebooks prévus :
 - `06_rag_attack.ipynb` : bases ATT&CK, mitigations, D3FEND dans ChromaDB + BM25
 - `07_agents.ipynb` : graphe LangGraph des 4 agents
 - `07b_enqueteur.ipynb` : agent Enquêteur (LangGraph), réglé sur val
+- `07c_enqueteur_v4.ipynb` : dernière version de l'Enquêteur, mesure sur val
 - `08_evaluation.ipynb` : 3 configurations (ML seul, LLM seul, ISOCRATES) + comparaisons
 
 ## 7. Environnement
@@ -190,7 +191,9 @@ Fait :
 - Budget LLM : 10 $ au total, arrêt à 8 $, accord de Bedis au-dessus de 0,50 $ par lancement. Modèle `claude-haiku-5-5` uniquement. Total dans `eval/depenses_llm.json`
 - [x] Commit des résultats de l'étape 07 (082bca7)
 - [x] Agent Enquêteur réglé sur val (`notebooks/07b_enqueteur.ipynb`, 20 incidents) : aucune attaque perdue, mais 2 fausses alertes écartées sur 13, contre 10 pour un seul appel sans outils. Sans l'étiquette du RF, la version sans outils perd heartbleed, pas l'Enquêteur
-- [ ] Commit de l'étape 16 par Bedis (dont `eval/incidents_test_enqueteur.json`), puis mesure unique sur 50 incidents de test_inconnu
+- [x] Enquêteur **v4 retenu et gelé** (`notebooks/07c_enqueteur_v4.ipynb`, `investigator_v4.py`) : étiquette du RF cachée, 0 attaque perdue contre 1 sans outils, 28 fausses alertes écartées sur 40 contre 26. Pas de v5
+- [x] Commit de l'étape 16 (14dc937)
+- [ ] Commit de l'étape 17 par Bedis, puis test final unique sur les 50 incidents de `eval/incidents_test_enqueteur.json` : RF seul, a) sans outils, b) v4
 - [ ] Les autres agents (ATT&CK, Rapport, Réponse). Réponse : T1046 n'a aucune défense D3FEND officielle, le dire et donner les mitigations ATT&CK
 
 ## 10. Références clés

@@ -1025,12 +1025,65 @@ Total dépensé pour le projet : **0,152 $ sur 10 $**.
 
 ---
 
+## Étape 17 · 28 décembre 2026 · Notebook 07c : Enquêteur version 4, mesure sur val
+
+### 17.1 Ce qui a été fait
+
+- **Créés :** `src/isocrates/agents/investigator_v4.py`, `notebooks/07c_enqueteur_v4.ipynb`, `reports/07c_exemples_enqueteur_v4.md` (2 enquêtes complètes). `llm.py` accepte un seul outil par tour et garde la raison d'un refus de l'API.
+- **Inchangés :** la v3, ses résultats, le masquage, la règle interne / externe, et la version a) sans outils.
+- **Nouveautés de v4 :** elle part du résumé, choisit un seul outil à la fois, s'arrête dès qu'elle a assez de preuves, demande au moins 2 preuves pour « attaque », et n'accepte plus le simple manque d'historique comme raison de répondre « incertain ».
+- **Écart avec la demande :** faire écrire au modèle son hypothèse à chaque tour a été bloqué par l'API dans 13 essais sur 16 (catégorie `reasoning_extraction`). On garde à la place le résumé de réflexion que l'API fournit officiellement. Ces essais ont été faits sur des incidents déjà vus.
+
+### 17.2 D'où vient la « médiane des fausses alertes »
+
+Elle vient des 1 091 fausses alertes levées sur le trafic normal de **train** (lundi à mercredi). Contrôle : aucun de ces flux n'est dans val, test_connu ou test_inconnu.
+
+### 17.3 Règle de choix, écrite avant la mesure
+
+Avec l'étiquette du RF cachée, on garde la version qui perd le moins d'attaques. À égalité, celle qui écarte le plus de fausses alertes. Pas de v5.
+
+### 17.4 Résultats (7 attaques, 40 nouveaux incidents sans attaque)
+
+| | a) étiquette visible | b) v4, étiquette visible | a) étiquette cachée | b) v4, étiquette cachée | RF seul (visible) |
+|---|---:|---:|---:|---:|---:|
+| Attaques reconnues | 5 | 3 | 2 | 4 | 7 |
+| Attaques « incertain » | 2 | 4 | 4 | 3 | 0 |
+| **Attaques perdues** | 0 | 0 | **1** | **0** | 0 |
+| Fausses alertes écartées (sur 40) | 26 | 28 | 26 | **28** | 40 |
+| Fausses alertes « incertain » | 12 | 11 | 12 | 11 | 0 |
+| Fausses alertes prises pour une attaque | 2 | 1 | 2 | 1 | 0 |
+| Outils appelés en moyenne | 0 | 1,17 | 0 | 1,17 | 0 |
+| Coût (47 incidents) | 0,027 $ | 0,071 $ | 0,027 $ | 0,071 $ | 0 $ |
+
+« Toujours fausse alerte » écarte 40 fausses alertes sur 40, mais perd les 7 attaques.
+
+**Version retenue : l'Enquêteur v4.**
+
+### 17.5 Ce qu'il faut retenir
+
+1. **Le choix tient à une seule attaque, heartbleed.** Sans outils, on ne voit que 2 flux. Avec `get_flows`, l'agent voit une réponse de 7 818 181 octets pour 15 066 envoyés.
+2. **Aucune attaque perdue ne veut pas dire toutes reconnues :** 3 sur 7 restent « incertain » et vont à l'analyste.
+3. **v4 écarte 28 fausses alertes sur 40.** Il en reste 12 pour l'analyste.
+4. **Sur val, le RF seul est parfait,** car il connaît ces attaques. Le test final dira ce qu'il vaut sur des attaques inconnues.
+5. **Le contrôle des chiffres a un défaut :** il a pris « flux 2 » pour un chiffre à vérifier. Une fausse alerte est donc devenue « incertain ». Rien n'est corrigé après la mesure.
+
+### 17.6 Limites
+
+- Les consignes de a) et de b) citent parmi les signes d'attaque une réponse très grosse à une petite demande, ce qui décrit justement heartbleed. Ce signe a été ajouté pendant le réglage, en connaissant les attaques de val : le succès sur heartbleed est donc en partie préparé. Seule b) peut voir ces octets, grâce à ses outils.
+- Les 7 attaques avaient déjà servi au réglage ; seuls les 40 incidents sans attaque sont nouveaux.
+- Une seule réponse par incident, et le LLM varie : la version a), inchangée, reconnaît 5 attaques ici contre 6 à l'étape 16.
+- L'écart entre a) et b) vient des outils et de la consigne, qui diffèrent toutes les deux.
+
+Total dépensé pour le projet : **0,286 $ sur 10 $**.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Lancer a) et b) sur les 50 incidents de test_inconnu, ou seulement b) ?** Claude propose les deux, avec une règle de choix fixée avant.
-2. **Commit** de l'étape 16, dont la liste des 50 incidents : à faire par Bedis avant toute mesure sur test_inconnu.
+1. **Commit** de l'étape 17 par Bedis, **avant** le test final.
+2. **Lancer le test final** sur les 50 incidents de test_inconnu (étiquette du RF seule, a) et b) v4) ? La liste est prête et vérifiée.
 3. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-Mesure unique sur les 50 incidents de test_inconnu, après le commit et l'accord de Bedis. Les autres agents viennent ensuite.
+Test final de l'Enquêteur, une seule fois, après le commit et l'accord de Bedis. Les autres agents viennent ensuite. Rappel pour l'agent Réponse : T1046 n'a aucune défense D3FEND officielle (voir 16.7).

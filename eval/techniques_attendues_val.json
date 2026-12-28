@@ -1,0 +1,64 @@
+{
+  "valide_par_bedis": false,
+  "date": "2026-12-28",
+  "regle": "Écrit avant tout appel au LLM de l'étape 20. Une technique parente (T1110, T1499) est comptée « parente », pas « exacte ».",
+  "attaques": {
+    "ftp_patator": {
+      "attendu": [
+        "T1110.001",
+        "T1110"
+      ],
+      "raison": "Patator essaie une liste de mots de passe sur le service FTP (port 21), que la fiche T1110.001 cite.",
+      "discutable": "T1110.003 (un mot de passe, beaucoup de comptes) et T1110.004 (mots de passe volés) sont défendables : les flux ne montrent ni les comptes ni les mots de passe. Non acceptés."
+    },
+    "ssh_patator": {
+      "attendu": [
+        "T1110.001",
+        "T1110"
+      ],
+      "raison": "Même outil sur le service SSH (port 22), que la fiche T1110.001 cite.",
+      "discutable": "Même remarque que pour ftp_patator."
+    },
+    "dos_hulk": {
+      "attendu": [
+        "T1499.002",
+        "T1499"
+      ],
+      "raison": "Très grand nombre de requêtes HTTP : la fiche T1499.002 décrit ce cas (« simple HTTP flood »).",
+      "discutable": "T1499.003 (pages coûteuses à calculer) et T1498.001 (saturation du réseau) sont défendables. Non acceptés."
+    },
+    "dos_goldeneye": {
+      "attendu": [
+        "T1499.002",
+        "T1499"
+      ],
+      "raison": "Requêtes HTTP en grand nombre pour occuper le serveur web : T1499.002.",
+      "discutable": "T1499.003 est défendable. Non accepté."
+    },
+    "dos_slowloris": {
+      "attendu": [
+        "T1499.002",
+        "T1499"
+      ],
+      "raison": "Connexions HTTP tenues ouvertes pour occuper toutes les places du serveur web : épuisement du service, T1499.002.",
+      "discutable": "La fiche ne cite pas les attaques lentes. T1499.001 (limites du système d'exploitation) est défendable. Non accepté."
+    },
+    "dos_slowhttptest": {
+      "attendu": [
+        "T1499.002",
+        "T1499"
+      ],
+      "raison": "Même principe que slowloris : T1499.002.",
+      "discutable": "T1499.001 est encore plus défendable ici, car le serveur ne répond aucun paquet dans la plupart des flux. Non accepté."
+    },
+    "heartbleed": {
+      "attendu": [
+        "T1190",
+        "T1210",
+        "T1212"
+      ],
+      "raison": "Exploitation d'une faille d'OpenSSL pour lire la mémoire du serveur. T1190 : service exposé. T1210 : service attaqué depuis l'intérieur (les deux adresses sont privées). T1212 : la mémoire peut contenir des mots de passe et des clés.",
+      "discutable": "ATT&CK ne cite pas Heartbleed. Les données ne montrent qu'une grosse réponse : « incertain » serait une réponse prudente, mais elle est comptée « incertain » et non juste."
+    }
+  }
+}

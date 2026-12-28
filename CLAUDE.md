@@ -130,6 +130,7 @@ Notebooks prévus :
 - `07b_enqueteur.ipynb` : agent Enquêteur (LangGraph), réglé sur val
 - `07c_enqueteur_v4.ipynb` : dernière version de l'Enquêteur, mesure sur val
 - `07d_test_final_enqueteur.ipynb` : test final de l'Enquêteur sur 50 incidents de test_inconnu (mesure faite, à ne pas refaire)
+- `07e_graphe_complet.ipynb` : les 4 agents reliés, mesure sur val
 - `08_evaluation.ipynb` : 3 configurations (ML seul, LLM seul, ISOCRATES) + comparaisons
 
 ## 7. Environnement
@@ -198,8 +199,13 @@ Fait :
 - [x] Test final préparé (`notebooks/07d_test_final_enqueteur.ipynb`) : règles écrites, 50 incidents et masquage vérifiés, coût estimé 0,38 $ (cas extrême 0,665 $)
 - [x] Commit de l'étape 18 (15e3121)
 - [x] **Test final fait, une seule fois**, avec l'accord de Bedis (0,1334 $). Étiquette visible, 13 attaques : RF seul en perd 10, a) et v4 aucune ; reconnues 3, 5 et 8. Fausses alertes écartées sur 37 : 37, 15 et 18. **Ne pas refaire la mesure, ne rien régler dessus**
-- [ ] Commit de l'étape 19 par Bedis
-- [ ] Les autres agents (ATT&CK, Rapport, Réponse). Réponse : T1046 n'a aucune défense D3FEND officielle, le dire et donner les mitigations ATT&CK
+- [x] Commit de l'étape 19 (ab42ff6)
+- [x] Agents ATT&CK, Réponse, Rapport et graphe complet (`soc_graph.py`, `run_soc(incident_id)`), notebook `07e_graphe_complet.ipynb`, mesure sur val : 6 techniques justes sur 7 avec l'étiquette du RF, **3 sur 7 sans elle** ; technique nommée à tort sur **7 fausses alertes sur 12** ; 0 ID inventé ; 18 pannes simulées sur 18 arrivent à l'analyste. T1046 : le rapport dit que D3FEND n'a rien
+- Pour 07d, comparer au ML complet (50 incidents à lire, 0 attaque perdue ; 33 avec le budget de l'étape 11), pas seulement au « RF seul » : a) 35 à lire, v4 32, 0 perdue (JOURNAL 20.6)
+- [ ] Commit de l'étape 20 par Bedis
+- [ ] Bedis valide `eval/techniques_attendues_val.json`
+- [ ] **Décision ouverte :** interdire les filtrages quand l'Enquêteur est « incertain » (JOURNAL 20.4)
+- [ ] Interface Streamlit, puis notebook 08
 
 ## 10. Références clés
 

@@ -1201,12 +1201,95 @@ Total dépensé pour le projet : **0,419 $ sur 10 $**.
 
 ---
 
+## Étape 20 · 28 décembre 2026 · Notebook 07e : les 3 derniers agents et le graphe complet
+
+### 20.1 Ce qui a été fait
+
+- **Créés dans `src/isocrates/agents/` :** `attack_agent.py` (technique ATT&CK), `response_agent.py` (actions proposées), `report_agent.py` (rapport), `soc_graph.py` (graphe complet et fonction `run_soc`), `json_call.py` (appel au LLM avec réponse JSON).
+- **Créés :** `notebooks/07e_graphe_complet.ipynb`, `eval/techniques_attendues_val.json` (écrit avant tout appel, **pas encore validé par Bedis**), `reports/07e_exemples_rapports.md` (3 rapports, IP masquées).
+- **Inchangés :** l'Enquêteur v4, la version a), leurs consignes, leurs outils, la méthode C et les notebooks déjà faits.
+- **Seulement sur val :** aucun appel sur test_connu ni test_inconnu, aucun choix tiré du notebook 07d. Une seule version des consignes, aucun réglage après la mesure.
+
+### 20.2 Comment ça marche
+
+1. **Enquêteur v4 :** attaque, incertain ou fausse alerte. Une fausse alerte va directement au rapport court.
+2. **Agent ATT&CK :** cherche la technique avec la méthode C. Le code vérifie que l'identifiant (ID) existe.
+3. **Agent Réponse :** le code prend la liste officielle des actions pour cette technique, le LLM en choisit 3 au maximum, le code vérifie chaque ID. Technique incertaine : seulement des vérifications à faire.
+4. **Agent Rapport :** le code remplit un format imposé (Pydantic, une bibliothèque qui refuse un champ absent ou faux). Le LLM écrit seulement le résumé. Les vraies IP sont remises à la fin, sur l'ordinateur.
+5. **Humain :** le rapport reste « en attente ». Chaque action est « proposée », rien n'est exécuté.
+
+### 20.3 Résultats sur les 47 incidents de val (7 avec attaque, 40 sans)
+
+| Technique trouvée pour les 7 attaques | exactes | parentes | « incertain » | fausses |
+|---|---:|---:|---:|---:|
+| étiquette du RF visible (mesure demandée) | 6 | 0 | 1 (heartbleed) | 0 |
+| étiquette cachée (contrôle ajouté) | 3 | 0 | 3 | 1 (ssh_patator) |
+
+| Autres contrôles | Résultat |
+|---|---|
+| Fausses alertes écartées par l'Enquêteur (rapport court) | 28 sur 40 |
+| Fausses alertes restantes : technique « incertain » (bonne réponse) | 5 sur 12 |
+| **Fausses alertes restantes : technique nommée à tort** | **7 sur 12** |
+| ID inventés, ou actions hors de la liste officielle | 0 |
+| Actions pour les attaques : adaptées / discutables / sans rapport | 13 / 3 / 0 (jugement de Claude, à relire) |
+| Rapports avec un chiffre non vérifié | 4 sur 47 |
+| Pannes ou refus réels de l'API | 0 |
+| Pannes simulées où l'incident arrive à l'analyste | 18 sur 18 |
+| Coût et durée d'un incident complet, Enquêteur compris | 0,0038 $, 25 s |
+| Coût et durée d'une fausse alerte | 0,0018 $, 12 s |
+
+**Coût de l'étape : 0,0552 $** pour 118 appels (limite : 0,30 $). Total du projet : **0,474 $ sur 10 $**.
+
+### 20.4 Problèmes trouvés
+
+1. **L'agent ATT&CK dépend beaucoup de l'étiquette du RF :** 6 techniques justes avec elle, 3 sans elle. Sur une attaque inconnue du RF, il faut attendre le second résultat.
+2. **Il nomme trop souvent une technique sur une fausse alerte** (7 sur 12, surtout T1071.001, le trafic web).
+3. **L'agent Réponse propose alors de filtrer du trafic normal** dans 6 de ces 7 cas. Correction possible : quand l'Enquêteur est « incertain », le code n'autorise que des vérifications et des actions d'observation.
+4. **Heartbleed :** aucune vérification ne propose de contrôler la version d'OpenSSL, alors que le RF nomme heartbleed. Correction possible : demander une vérification qui teste l'attaque nommée par le RF.
+5. **Certaines actions conviennent mal,** comme la double authentification sur FTP. Pour dos_goldeneye, les 3 actions observent l'attaque sans la freiner.
+
+Aucune correction n'est faite : ce serait une nouvelle version, à mesurer de nouveau sur val.
+
+### 20.5 Limites
+
+- 7 attaques seulement, connues du RF et déjà vues pendant le réglage de l'Enquêteur.
+- Une seule réponse par incident, alors que le LLM varie.
+- Un ID officiel n'est pas toujours la meilleure action.
+
+### 20.6 Une comparaison plus juste pour le test final (07d)
+
+Calculée avec les résultats existants, sans nouvel appel. « À lire » : tout ce qui n'est pas classé « fausse_alerte ».
+
+| Sur les 50 incidents de 07d | À lire | Attaques perdues | À lire, si on garde seulement le budget de l'étape 11 |
+|---|---:|---:|---:|
+| ML complet, sans LLM | 50 | 0 | 33 |
+| a) LLM sans outils | 35 | 0 | 29 |
+| v4 | 32 | 0 | 27 |
+
+- **« Le RF seul perd 10 attaques » ne veut pas dire que le pipeline ML les perd.** Le RF ne sait pas les nommer, mais l'autoencodeur les signale : les 13 attaques sont bien dans les alertes. « RF seul » est une référence où l'on jetterait toute alerte « inconnu », ce que le pipeline ne fait pas.
+- **L'apport réel du LLM est donc de réduire la lecture :** 18 incidents de moins avec v4 (50 → 32), sans perdre d'attaque. Il ne « sauve » pas 10 attaques.
+- **Le tri sans LLM de l'étape 11 fait déjà une grande partie du travail.** Il garde les 13 attaques et 20 fausses alertes, donc 33 incidents. Avec v4 en plus, il en reste 27 : le gain du LLM est alors de 6 incidents.
+- Ces 50 incidents ne respectent pas les proportions réelles : ces nombres ne se transposent pas à tout test_inconnu.
+
+### 20.7 Améliorations futures
+
+Ces corrections viennent en partie d'erreurs vues sur le test : les mesurer demanderait de **nouvelles données de test**.
+
+- **Contrôle des chiffres trop strict :** il refuse un numéro d'ordre (« flux 2 »), le nombre de flux lus ou une conversion juste (4.3 Mo).
+- **Minute la plus chargée prise pour un balayage :** ce maximum compte tout le trafic de la machine, pas seulement l'incident. Le séparer clairement dans le résumé.
+- **Adresses de diffusion dites « externes » :** 224.0.0.251 (annonces mDNS du réseau local) devrait être « diffusion », pas « externe ».
+- **Flux longs coupés à 120 s :** une seule longue connexion devient plusieurs flux et ressemble à des contacts réguliers. Recoller ces morceaux avant l'enquête.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Commit** de l'étape 19 par Bedis (l'étape 18 est committée : 15e3121).
-2. **Combien d'incidents donner aux agents ?** (décision ouverte depuis l'étape 11) Le test final est fait : v4 laisse 14 fausses alertes sur 20 à lire dans le budget.
-3. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
+1. **Commit** de l'étape 20 par Bedis (l'étape 19 est committée : ab42ff6).
+2. **Valider les techniques attendues** dans `eval/techniques_attendues_val.json` (par exemple : accepter T1110.003, T1110.004 ou T1499.001 ?).
+3. **Corriger ou non l'agent Réponse** (problèmes 3 et 4 de l'étape 20) avant l'évaluation finale. Conseil : oui, avec une seule nouvelle version mesurée sur val.
+4. **Combien d'incidents donner aux agents ?** (décision ouverte depuis l'étape 11) Le budget de l'étape 11 seul laisse 33 incidents sur 50 à lire, et 27 avec v4 en plus.
+5. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-Les autres agents : ATT&CK, Rapport, puis Réponse. L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait. Rappel pour l'agent Réponse : T1046 n'a aucune défense D3FEND officielle (voir 16.7).
+L'interface Streamlit, où l'analyste valide ou rejette chaque action, avec un journal de ses décisions. Puis le notebook 08 (évaluation). L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.

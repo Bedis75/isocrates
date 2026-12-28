@@ -108,3 +108,36 @@ def load_d3fend(path):
                 "text": text,
             })
     return fiches, excluded
+
+
+def load_d3fend_links(links_path, names_path, technique_ids):
+    """Liens officiels entre techniques ATT&CK et défenses D3FEND.
+
+    Renvoie {technique: [{doc_id, name, tactic}, ...]}, avec une liste vide si aucun lien n'existe.
+    D3FEND déduit ces liens d'objets communs (par exemple « mot de passe »).
+    Le fichier donne surtout les sous-techniques : une technique parente reçoit donc aussi leurs défenses."""
+    id_by_name = {}
+    with open(names_path, encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            name = row["D3FEND Technique"] or row["D3FEND Technique Level 0"] or row["D3FEND Technique Level 1"]
+            id_by_name[name] = row["ID"]
+
+    links = {}
+    for technique_id in technique_ids:
+        links[technique_id] = {}   # dictionnaire, pour ne pas compter deux fois la même défense
+    with open(links_path, encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            technique_id = row["off_tech_id"]
+            parent_id = technique_id.split(".")[0]
+            name = row["def_tech_label"]
+            if name not in id_by_name:
+                continue
+            defense = {"doc_id": id_by_name[name], "name": name, "tactic": row["def_tactic_label"]}
+            for linked_id in [technique_id, parent_id]:
+                if linked_id in links:
+                    links[linked_id][defense["doc_id"]] = defense
+
+    result = {}
+    for technique_id, defenses in links.items():
+        result[technique_id] = list(defenses.values())
+    return result

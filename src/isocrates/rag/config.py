@@ -9,11 +9,13 @@ from isocrates.ml.data import ROOT
 # Fichiers officiels (téléchargés le 28 décembre 2026)
 ATTACK_FILE = ROOT / "data" / "raw" / "attack" / "enterprise-attack-20.2.json"
 D3FEND_FILE = ROOT / "data" / "raw" / "d3fend" / "d3fend-1.6.0.csv"
+D3FEND_LINKS_SOURCE = ROOT / "data" / "raw" / "d3fend" / "d3fend-full-mappings-1.6.0.csv"
 
 # Fichiers produits par le notebook 06 (non versionnés)
 RAG_DIR = ROOT / "data" / "rag"
 FICHES_FILE = RAG_DIR / "fiches.json"
 CHUNKS_FILE = RAG_DIR / "chunks.json"
+D3FEND_LINKS_FILE = RAG_DIR / "liens_d3fend.json"
 CHROMA_DIR = RAG_DIR / "chroma_db"
 COLLECTION = "connaissances"
 

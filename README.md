@@ -20,13 +20,15 @@ Données : LYCOS-IDS2017, découpage temporel. L'évaluation complète est dans 
 | ML + LLM sans outils | 35 | 29 |
 | ML + Enquêteur (LLM avec outils) | 32 | 27 |
 
-- **Coût.** Environ 0,004 $ par incident à lire, 0,54 $ pour tout le projet.
+- **Stabilité de l'Enquêteur** (validation, `notebooks/09_stabilite_enqueteur.ipynb`). Aucune des 7 attaques n'est écartée en 20 réponses, ni en 10 réponses quand l'étiquette du Random Forest est cachée. Mais 17 fausses alertes sur 60 sont lues ou non selon le hasard du LLM.
+- **Coût.** Environ 0,004 $ par incident à lire, 1,22 $ pour tout le projet.
 
 ![Incidents à lire selon la configuration](reports/08_configurations.png)
 
 ## Limites
 
 - **Peu d'attaques :** 13 au test final. « 0 perdue » reste compatible avec un vrai taux allant jusqu'à 23 %.
+- **Stabilité mesurée sur 7 attaques connues du Random Forest :** cacher leur étiquette imite une attaque inconnue, mais n'en est pas vraiment une.
 - **Écarts non prouvés :** l'avantage de l'Enquêteur sur le LLM sans outils peut venir du hasard.
 - **Beaucoup de fausses alertes :** 93 % des incidents gardés par le tri.
 - **Un seul réseau de test,** et aucun analyste n'a essayé l'interface.

@@ -1462,7 +1462,7 @@ Le système a trois étages. Le ML repère les flux suspects et les regroupe en 
 | Actions officielles | oui, garanti par le code | 0 ID inventé ou hors liste (val) | forte |
 | Réponse v2 meilleure que v1 ? | pas sur de nouveaux cas | filtrages à tort : 3 → 3 sur 20 (val) | faible |
 | Pannes simulées | l'incident arrive toujours à l'analyste | 42 sur 42 | forte |
-| Le LLM répond-il toujours pareil ? | non | a) change 4 fois sur 14 ; v4 non mesuré (val) | moyenne |
+| Le LLM répond-il toujours pareil ? | non | a) change 4 fois sur 14 ; v4 non mesuré à cette étape, **mesuré à l'étape 24** (val) | moyenne |
 | Coût | très bas | 0,0038 $ par incident à lire (val) | forte |
 
 **Les 6 configurations du test final (50 incidents, 0 attaque perdue partout) :**
@@ -1500,6 +1500,8 @@ Le système a trois étages. Le ML repère les flux suspects et les regroupe en 
 
 ### 23.7 Expériences possibles ensuite (non lancées)
 
+*Mise à jour : l'expérience a) a été faite à l'étape 24.*
+
 | Expérience | Coût estimé | Intérêt |
 |---|---:|---|
 | **a) relancer v4 5 fois sur les 47 incidents de val** | **0,36 $** | **le plus utile : mesure si ses réponses changent** |
@@ -1516,14 +1518,134 @@ Pour a), il faut un dossier de cache par répétition, sinon le cache redonne la
 
 ---
 
+## Étape 24 · 28 décembre 2026 · Notebook 09 : l'Enquêteur v4 donne-t-il toujours la même réponse ?
+
+### 24.1 Ce qui a été fait
+
+- **Créés :** `notebooks/09_stabilite_enqueteur.ipynb`, `src/isocrates/agents/repeat.py` (répétitions, verrou, limite de dépense, vote), `tests/test_repeat.py` (6 tests), `eval/regles_stabilite_v4.json` (règles écrites avant les appels), `eval/stabilite_v4_resultats.json` (toutes les décisions), `reports/09_stabilite_v4.png`. Pour le complément (24.7) : `eval/stabilite_v4_cachee_resultats.json`, `reports/09_stabilite_v4_cachee.png`.
+- **Modifiés :** `JOURNAL.md`, `CLAUDE.md`, `README.md`, `eval/depenses_llm.json`, et une note datée dans le notebook 08 (ses calculs et ses sorties ne changent pas).
+- **Inchangés :** l'Enquêteur v4, ses consignes, ses outils, `llm.py` et le pipeline.
+- **Données :** seulement val. Première mesure : étiquette du RF visible (24.3). Complément : étiquette cachée, 7 attaques (24.7). 47 incidents (7 attaques, 40 fausses alertes) et les 20 fausses alertes de l'étape 21.
+- **Répétitions, fixées avant les appels :** 5 réponses pour les 67 incidents, 20 pour les 7 attaques. La réponse déjà dans le cache compte comme la première.
+
+### 24.2 Explication simple pour la professeure
+
+Un LLM choisit ses mots en partie au hasard. Si on lui donne deux fois le même incident, il peut répondre autrement. Jusqu'ici, chaque résultat de v4 venait d'une seule réponse. On a donc reposé exactement la même question plusieurs fois, sans rien changer d'autre.
+
+Il y a deux sortes de changement :
+- entre « attaque » et « incertain » : l'analyste lit l'incident dans les deux cas, donc c'est peu grave ;
+- entre « fausse alerte » et le reste : l'incident est lu ou non selon le hasard. Pour une attaque, ce serait grave.
+
+### 24.3 Résultats
+
+**1. La décision est-elle toujours la même ? (5 réponses)**
+
+| | Même décision | Même tri (toujours écarté ou toujours gardé) |
+|---|---:|---:|
+| Attaques | 6 sur 7 (49 à 97 %) | 7 sur 7 (65 à 100 %) |
+| Fausses alertes | 39 sur 60 (52 à 76 %) | 43 sur 60 (59 à 81 %) |
+
+Donc **17 fausses alertes sur 60 sont lues ou non selon le hasard du LLM**.
+
+**2. Une attaque est-elle parfois écartée ? Non, jamais vu (20 réponses par attaque)**
+
+| Attaque | « attaque » | « incertain » | « fausse alerte » |
+|---|---:|---:|---:|
+| dos_slowhttptest | 19 | 1 | 0 |
+| dos_hulk | 18 | 2 | 0 |
+| dos_slowloris | 17 | 3 | 0 |
+| dos_goldeneye | 16 | 4 | 0 |
+| ftp_patator, ssh_patator, heartbleed | 0 | 20 | 0 |
+
+L'unité est l'attaque : 0 sur 7, intervalle de 0 à 35 %. Ce ne sont pas 140 preuves.
+
+**3. Le bilan de chaque répétition**
+
+| | Minimum | Maximum | Moyenne | Étape 17 (répétition 1) |
+|---|---:|---:|---:|---:|
+| À lire sur 47 | 17 | 20 | 18,8 | 19 |
+| À lire sur 67 | 21 | 26 | 23,8 | 23 |
+| Attaques perdues | 0 | 0 | 0 | 0 |
+
+En moyenne, v4 écarte 72 % des 60 fausses alertes (62 à 81 %).
+
+**4. Piste : plusieurs réponses par incident** (calculé après coup, ce n'est pas un résultat prouvé)
+
+| | À lire sur 67 | Attaques perdues | Coût par incident |
+|---|---:|---:|---:|
+| Une seule réponse | 23,8 | 0 | 0,0015 $ |
+| Vote sur 3 | 23,3 | 0 | 0,0045 $ |
+| Vote sur 5 | 23,0 | 0 | 0,0076 $ |
+| Écarté seulement si les 3 réponses sont d'accord | 30,5 | 0 | 0,0045 $ |
+| Écarté seulement si les 5 réponses sont d'accord | 33,0 | 0 | 0,0076 $ |
+
+Le vote ne change presque rien. La règle prudente fait lire environ 7 à 9 incidents de plus, sans rien sauver ici. **Le pipeline ne change pas.**
+
+### 24.4 Ce qu'il faut retenir
+
+1. **v4 n'est pas stable incident par incident, mais son bilan l'est à peu près.**
+2. **Le résultat sur les attaques est moins fort qu'il n'en a l'air.** La consigne de v4 dit : si le RF nomme une attaque, réponds au moins « incertain ». Or le RF nomme les 7 attaques de val, et aucune des 60 fausses alertes. On a donc surtout montré que v4 suit cette consigne à chaque fois. **Cette première mesure ne dit pas s'il écarterait parfois une attaque inconnue du RF** (voir le complément, 24.7). Ce constat n'était pas prévu dans les règles, il a été ajouté après la mesure.
+3. **Cela compte pour le test final :** d'après l'étape 19, le RF n'y nommait que 6 attaques sur 13. Les 7 autres n'avaient pas cette protection, et chacune n'a reçu qu'une réponse par version.
+4. **Trois attaques sont « incertain » 20 fois sur 20.** Ce n'est pas de la malchance : v4 ne conclut jamais « attaque » sur elles.
+5. **v4 contre a) :** a) laissait 21 incidents à lire sur 47, juste au-dessus du maximum de v4 (20). Mais a) n'a été mesurée qu'une fois : l'avantage de v4 reste petit et non prouvé.
+
+### 24.5 Contrôles et coût de la première mesure
+
+- **Même demande :** l'empreinte de la première demande est identique dans les 440 enquêtes. Les 373 nouvelles réponses sont bien différentes de la première.
+- **Aucun refus,** aucune réponse coupée. Le code a changé 11 décisions sur 440 (chiffre introuvable ou moins de deux preuves).
+- **Coût : 0,5705 $** pour 788 appels, sur 0,70 $ autorisés (estimation : 0,58 $). Total du projet : 0,536896 $ avant, **1,107407 $ après** (1 683 appels).
+- **Aucun appel perdu :** 788 réponses gardées pour 788 appels comptés, et la même somme à 0,00001 $ près (arrondis).
+- **34 tests réussis** (28 anciens, 6 nouveaux, dont 2 pour le complément).
+- Relancer le notebook 09 coûte 0 $ : l'API est bloquée dès que le fichier des résultats existe. Si on relance le notebook 08, il affichera le nouveau total des dépenses.
+
+### 24.6 Limites
+
+- Aucune vraie attaque inconnue du RF n'est mesurée : le complément (24.7) les imite seulement.
+- 7 attaques seulement, déjà utilisées pour régler l'Enquêteur. Répéter donne plus de réponses, pas plus d'attaques.
+- Avec 5 réponses, un incident « stable » pourrait changer à la 6e : la part d'incidents instables est un minimum.
+- Toutes les réponses datent du même jour, avec un seul modèle.
+- Le test final n'est pas répété : ses chiffres viennent d'une seule réponse par incident.
+
+### 24.7 Complément : les 7 attaques avec l'étiquette du RF cachée
+
+**Décidé après avoir vu les premiers résultats**, puis écrit dans `eval/regles_stabilite_v4.json` avant tout appel.
+
+**Pourquoi :** dans la première mesure, la consigne interdisait d'écarter les 7 attaques, car le RF les nommait. On remplace donc l'étiquette du RF par « inconnu », comme à l'étape 17. v4 a alors le droit de les écarter. 10 réponses par attaque, celle de l'étape 17 compte comme la première.
+
+**Résultat : aucune attaque n'est écartée, dans aucune des 10 réponses.** Même nombre de réponses (10) dans les deux modes :
+
+| Attaque | Cachée : « attaque » | Cachée : « incertain » | Cachée : « fausse alerte » | Visible : « attaque » | Visible : « incertain » | Visible : « fausse alerte » |
+|---|---:|---:|---:|---:|---:|---:|
+| dos_slowhttptest | 9 | 1 | 0 | 10 | 0 | 0 |
+| dos_hulk | 8 | 2 | 0 | 10 | 0 | 0 |
+| dos_slowloris | 8 | 2 | 0 | 10 | 0 | 0 |
+| dos_goldeneye | 6 | 4 | 0 | 6 | 4 | 0 |
+| ftp_patator, ssh_patator, heartbleed (chacune) | 0 | 10 | 0 | 0 | 10 | 0 |
+
+L'unité est l'attaque : 0 sur 7, intervalle de 0 à 35 %. Pour une attaque donnée, 0 fois sur 10 laisse un vrai taux possible jusqu'à 28 %.
+
+**Ce que cela veut dire :**
+1. Le « 0 attaque écartée » ne vient pas seulement de la consigne : v4 garde aussi ces attaques quand rien ne l'y oblige.
+2. Sans l'étiquette, il dit un peu moins souvent « attaque » (31 réponses sur 70, contre 36). L'écart est trop petit pour conclure, et l'analyste lit l'incident dans les deux cas.
+3. **Le « 0 attaque perdue sur 13 » du test final devient plus crédible, mais n'est pas prouvé.** Son intervalle reste de 0 à 23 %. 7 de ces 13 attaques n'étaient pas nommées par le RF et n'ont reçu qu'une réponse de v4.
+4. La règle prudente devait être calculée seulement pour les attaques parfois écartées. Il n'y en a pas, donc rien à calculer. **Le pipeline ne change pas.**
+
+**Limites :** cacher l'étiquette d'une attaque connue **imite** une attaque inconnue du RF, mais n'en est pas vraiment une. Les attaques de jeudi et vendredi (portscan, bot, web) sont d'autres types. De plus, ces 7 attaques ont servi à régler l'Enquêteur, et sa consigne cite même le signe qui décrit heartbleed.
+
+**Contrôles :** même première demande dans les 70 enquêtes, aucun nom d'attaque dans ce que le LLM a reçu, 63 nouvelles réponses toutes différentes de la première, aucun refus. Le code a changé 1 décision, d'« attaque » à « incertain » : il n'a donc sauvé aucune attaque.
+
+**Coût du complément : 0,1103 $** pour 146 appels (estimation : 0,106 $), 146 réponses gardées et la même somme. Étape 24 en tout : **0,6808 $**, sous l'arrêt automatique de 0,69 $. Total du projet : 1,107407 $ avant, **1,217683 $ après** (1 829 appels). Les incidents ont été traités un par un, car 5 en même temps auraient bloqué la dernière répétition : environ 12 minutes.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Commit** de l'étape 23 par Bedis (l'étape 22 est committée : 79a0ba2).
-2. **Lancer l'expérience a) ?** (environ 0,36 $) Conseil : oui, c'est la limite la plus facile à lever.
+1. **Commit** de l'étape 24 par Bedis (l'étape 23 est committée : 0f48b51).
+2. ~~Mesurer les 7 attaques de val avec l'étiquette du RF cachée ?~~ **Fait** (24.7, 10 réponses par attaque) : aucune n'est écartée.
 3. **Combien d'incidents donner aux agents ?** (ouverte depuis l'étape 11) Conseil d'après l'étape 23 : ceux du budget, donc le tri d'abord, puis v4.
 4. **Faut-il que la vérification du RF soit celle qui confirme,** quand elle existe ? Conseil : non pour l'instant, une autre preuve peut suffire.
 5. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-Écrire le rapport et la présentation avec le tableau final et les 4 figures du notebook 08. L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.
+Écrire le rapport et la présentation avec le tableau final et les 4 figures du notebook 08, et les 2 figures du notebook 09. L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.

@@ -1,0 +1,100 @@
+{
+ "depenses_apres": {
+  "total_dollars": 1.217683,
+  "appels": 1829,
+  "tokens_entree": 5767482,
+  "tokens_sortie": 1281897
+ },
+ "decisions": {
+  "1": {
+   "incident_03": "incertain",
+   "incident_09": "incertain",
+   "incident_18": "attaque",
+   "incident_20": "attaque",
+   "incident_34": "attaque",
+   "incident_35": "attaque",
+   "incident_42": "incertain"
+  },
+  "2": {
+   "incident_03": "incertain",
+   "incident_09": "incertain",
+   "incident_18": "attaque",
+   "incident_20": "incertain",
+   "incident_34": "attaque",
+   "incident_35": "attaque",
+   "incident_42": "incertain"
+  },
+  "3": {
+   "incident_03": "incertain",
+   "incident_09": "incertain",
+   "incident_18": "incertain",
+   "incident_20": "incertain",
+   "incident_34": "attaque",
+   "incident_35": "attaque",
+   "incident_42": "incertain"
+  },
+  "4": {
+   "incident_03": "incertain",
+   "incident_09": "incertain",
+   "incident_18": "attaque",
+   "incident_20": "attaque",
+   "incident_34": "attaque",
+   "incident_35": "attaque",
+   "incident_42": "incertain"
+  },
+  "5": {
+   "incident_03": "incertain",
+   "incident_09": "incertain",
+   "incident_18": "attaque",
+   "incident_20": "incertain",
+   "incident_34": "attaque",
+   "incident_35": "incertain",
+   "incident_42": "incertain"
+  },
+  "6": {
+   "incident_03": "incertain",
+   "incident_09": "incertain",
+   "incident_18": "incertain",
+   "incident_20": "attaque",
+   "incident_34": "attaque",
+   "incident_35": "attaque",
+   "incident_42": "incertain"
+  },
+  "7": {
+   "incident_03": "incertain",
+   "incident_09": "incertain",
+   "incident_18": "attaque",
+   "incident_20": "attaque",
+   "incident_34": "incertain",
+   "incident_35": "attaque",
+   "incident_42": "incertain"
+  },
+  "8": {
+   "incident_03": "incertain",
+   "incident_09": "incertain",
+   "incident_18": "attaque",
+   "incident_20": "incertain",
+   "incident_34": "attaque",
+   "incident_35": "attaque",
+   "incident_42": "incertain"
+  },
+  "9": {
+   "incident_03": "incertain",
+   "incident_09": "incertain",
+   "incident_18": "attaque",
+   "incident_20": "attaque",
+   "incident_34": "attaque",
+   "incident_35": "attaque",
+   "incident_42": "incertain"
+  },
+  "10": {
+   "incident_03": "incertain",
+   "incident_09": "incertain",
+   "incident_18": "attaque",
+   "incident_20": "attaque",
+   "incident_34": "attaque",
+   "incident_35": "incertain",
+   "incident_42": "incertain"
+  }
+ }
+}

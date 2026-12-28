@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-28",
+  "ecrit": "Avant tout appel au LLM de l'étape 24. Une seule mesure, aucun réglage après. L'Enquêteur v4 reste gelé, quel que soit le résultat.",
+  "question": "L'Enquêteur v4 donne-t-il toujours la même réponse quand on lui redonne exactement le même incident ?",
+  "donnees": {
+    "groupe_1": "Les 47 incidents de val de l'étape 17 : 7 attaques et 40 fausses alertes.",
+    "groupe_2": "Les 20 fausses alertes de val de l'étape 21.",
+    "etiquette_du_rf": "Visible, comme dans le pipeline final.",
+    "interdit": "Rien sur test_connu ni test_inconnu."
+  },
+  "repetitions": {
+    "completes": 5,
+    "attaques": 20,
+    "explication": "La réponse déjà dans le cache est la répétition 1. Répétitions 2 à 5 : les 67 incidents. Répétitions 6 à 20 : les 7 attaques seulement."
+  },
+  "budget": {
+    "modele": "claude-haiku-5-5",
+    "limite_dollars": 0.70,
+    "arret_dollars": 0.65,
+    "total_avant_dollars": 0.536896,
+    "appels_avant": 895
+  },
+  "conduite": {
+    "ordre": "D'abord les répétitions 2 à 5, puis 6 à 20. Si le budget arrête les appels, seules les répétitions complètes sont gardées.",
+    "refus_ou_reponse_coupee": "C'est une vraie réponse : elle compte, et le code la transforme en « incertain ».",
+    "panne_de_l_api": "Aucune réponse n'a été reçue : l'incident est relancé, 3 essais au maximum, puis le notebook s'arrête.",
+    "decision_comptee": "La décision finale de l'Enquêteur, après les contrôles du code (chiffres vérifiés, deux preuves pour « attaque »)."
+  },
+  "mesures": {
+    "1_meme_decision": "Part des incidents avec la même décision dans les 5 répétitions, pour les attaques et les fausses alertes séparément. Deuxième lecture : même tri, c'est-à-dire toujours écarté ou toujours gardé.",
+    "2_attaques": "Pour chaque attaque, sur 20 réponses : nombre de fois attaque, incertain, fausse alerte.",
+    "3_repetitions": "Pour chacune des 5 répétitions, sur les 47 incidents puis sur les 67 : incidents à lire et attaques perdues. Minimum, maximum, moyenne.",
+    "4_piste_vote": "Vote : la décision donnée par plus de la moitié des réponses, sinon « incertain ». Avec 5 réponses, puis la moyenne des 10 façons d'en choisir 3 parmi 5.",
+    "5_piste_prudente": "Un incident est écarté seulement si TOUTES les réponses disent « fausse alerte ». Mêmes calculs, avec 5 et 3 réponses.",
+    "6_intervalle": "L'unité est l'incident. Attaques : intervalle de Wilson sur 7. Fausses alertes : Wilson pour la part des incidents stables ; pour la part écartée, 10 000 tirages des INCIDENTS avec toutes leurs réponses (graine 24)."
+  },
+  "criteres_de_lecture": {
+    "attaque_jamais_ecartee": "Si aucune des 7 attaques n'est écartée dans ses 20 réponses : « aucune perte vue », avec l'intervalle sur 7 attaques. Jamais « prouvé ».",
+    "attaque_ecartee_au_moins_une_fois": "Si une attaque est écartée au moins une fois : le « 0 attaque perdue » de l'étape 17 dépend en partie du hasard. À dire en premier dans les limites du rapport.",
+    "ecart_avec_a": "La version a) laissait 21 incidents à lire sur 47 à l'étape 17, contre 19 pour v4. Si 21 est entre le minimum et le maximum de v4, cet écart ne dépasse pas le hasard du LLM.",
+    "vote_et_regle_prudente": "Calculés après coup sur les mêmes réponses : une piste à tester sur d'autres incidents, pas un résultat. Le pipeline ne change pas."
+  },
+  "complement_decide_apres_la_premiere_mesure": {
+    "date": "2026-12-28 23:34",
+    "ecrit": "Complément décidé APRÈS avoir vu les premiers résultats (0 attaque écartée, mais les 7 attaques étaient protégées par la consigne). Écrit avant tout appel du complément. Les règles au-dessus ne changent pas.",
+    "question": "Sans la protection de la consigne, l'Enquêteur v4 écarte-t-il parfois une attaque ?",
+    "donnees": "Les 7 attaques de val seulement. L'étiquette du RF est remplacée par « inconnu » pour tous les flux, comme dans le notebook 07c. Rien sur test_connu ni test_inconnu.",
+    "repetitions": 10,
+    "explication_repetitions": "10 réponses par attaque au total. La réponse gardée dans le cache du notebook 07c est la répétition 1. Répétitions 2 à 10 : 9 nouvelles réponses par attaque.",
+    "estimation_dollars": 0.106,
+    "arret_etape_dollars": 0.69,
+    "budget": "L'arrêt porte sur toute l'étape 24 : 0,570511 $ déjà dépensés, donc 0,119 $ de plus au maximum. L'estimation passe, donc on garde 10 répétitions.",
+    "un_par_un": "Les incidents sont traités un par un, et non 5 par 5 : le code réserve le coût le pire de chaque appel en cours, et 5 réservations bloqueraient la dernière répétition.",
+    "conduite": "Mêmes règles que la première mesure : un refus ou une réponse coupée compte comme « incertain », une panne est relancée 3 fois au maximum. Si le budget arrête les appels, seules les répétitions complètes sont gardées, et c'est dit.",
+    "mesure": "Pour chaque attaque : nombre de fois attaque, incertain, fausse alerte. L'unité est l'attaque (7) : nombre d'attaques écartées au moins une fois, avec l'intervalle de Wilson sur 7.",
+    "comparaison": "Avec l'étiquette visible, sur les 10 premières répétitions pour avoir le même nombre de réponses. Les 20 réponses visibles sont rappelées à côté.",
+    "lecture_si_ecartee": "Si une attaque est écartée au moins une fois : à dire en premier. Le « 0 attaque perdue sur 13 » du test final dépend alors en partie du hasard, car 7 de ces 13 attaques n'étaient pas nommées par le RF et n'ont reçu qu'une réponse. Pour ces attaques seulement, on calcule la règle prudente (écartée seulement si 3 ou 5 réponses disent toutes « fausse alerte »), comme piste. Le pipeline ne change pas.",
+    "lecture_si_jamais_ecartee": "« Aucune perte vue », jamais « prouvé » : 0 sur 7 laisse un intervalle de 0 à 35 %, et pour une attaque donnée, 0 fois sur 10 laisse de 0 à 28 %.",
+    "limite": "Cacher l'étiquette d'une attaque connue imite une attaque inconnue du RF, mais n'en est pas vraiment une. Ces 7 attaques ont aussi servi à régler l'Enquêteur."
+  }
+}

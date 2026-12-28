@@ -134,6 +134,7 @@ Notebooks prévus :
 - `07f_reponse_v2.ipynb` : agent Réponse v2 (trois règles dans le code), avant / après sur val
 - (étape 22 : interface Streamlit, sans notebook ; tests avec `python -m unittest discover -s tests`)
 - `08_evaluation.ipynb` : évaluation finale : ML seul, ML + LLM sans outils, ML + Enquêteur v4, avec et sans le tri, et les comparaisons demandées. **Pas de vrai « LLM seul »** : la version a) reçoit déjà les incidents du ML
+- `09_stabilite_enqueteur.ipynb` : l'Enquêteur v4 donne-t-il toujours la même réponse ? (val, 5 à 20 réponses par incident ; puis les 7 attaques avec l'étiquette du RF cachée, 10 réponses)
 
 ## 7. Environnement
 
@@ -212,8 +213,9 @@ Fait :
 - [x] Filtre des verbes interdits complété (« blocage », « filtrage », « quarantaine »...) : résultats de 07f inchangés
 - [x] Commit de l'étape 22 (79a0ba2)
 - [x] **Notebook 08 (évaluation finale)**, 0 $, API bloquée ; fonctions dans `src/isocrates/evaluation.py` (Wilson, McNemar exact, relecture des sorties), figures `reports/08_*.png`, 28 tests en tout. Test final, 50 incidents, 0 attaque perdue partout (0 sur 13 : intervalle de 0 à 23 %) : à lire sans / avec tri : ML seul 50 / 33, a) 35 / 29, v4 32 / 27. **Aucune des 11 comparaisons n'est prouvée** (v4 contre a) : p = 0,25). La version a) change de décision 4 fois sur 14 sur les mêmes attaques. Écart trouvé : 0,091 $ et non 0,092 $ à l'étape 19.5
-- [ ] Commit de l'étape 23 par Bedis
-- [ ] Expérience conseillée, à lancer seulement avec l'accord de Bedis : v4 relancé 5 fois sur les 47 incidents de val (environ 0,36 $), avec un dossier de cache par répétition
+- [x] Commit de l'étape 23 (0f48b51)
+- [x] **Stabilité de l'Enquêteur v4** (étape 24, `09_stabilite_enqueteur.ipynb`, `src/isocrates/agents/repeat.py`, règles et décisions dans `eval/*stabilite_v4*.json`), val, 0,6808 $ en tout (total du projet 1,2177 $). Étiquette visible : 5 réponses sur 67 incidents, 20 sur les 7 attaques : **0 attaque écartée** (0 sur 7 : 0 à 35 %), mais le tri change pour **17 fausses alertes sur 60** ; à lire sur 47 : 17 à 20 (moyenne 18,8). Le RF nomme les 7 attaques de val et la consigne interdit alors de les écarter, d'où un **complément décidé après coup : étiquette cachée, 10 réponses par attaque, 0 écartée aussi** (0 sur 7 : 0 à 35 % ; « attaque » 31 fois sur 70, contre 36 visible). **Limite principale :** cacher l'étiquette imite une attaque inconnue du RF, mais n'en est pas une ; le « 0 sur 13 » du test final est plus crédible, pas prouvé. Vote et règle prudente : pistes seulement, pipeline inchangé. **Mesure unique, aucun réglage après.** 34 tests
+- [ ] Commit de l'étape 24 par Bedis
 - [ ] Rapport et présentation
 
 ## 10. Références clés

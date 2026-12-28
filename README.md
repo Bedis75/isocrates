@@ -11,6 +11,7 @@ Le détail de chaque étape est dans `JOURNAL.md`.
 Données : LYCOS-IDS2017, découpage temporel. L'évaluation complète est dans `notebooks/08_evaluation.ipynb`.
 
 - **Détection.** Random Forest pour les attaques connues (macro-F1 0,957), autoencodeur pour les inconnues : il voit presque tout le portscan et le DDoS, mais presque aucun flux des attaques web.
+- **Pourquoi pas XGBoost ?** Testé avec 5 graines (`notebooks/03b_xgboost_vs_rf.ipynb`) : macro-F1 de 0,954 contre 0,972 pour le Random Forest sur la validation, égalité sur le test connu. Le Random Forest est gardé.
 - **Tri.** Sur jeudi et vendredi, 655 443 flux donnent 487 incidents. Le tri en fait lire 185 et garde les 13 attaques.
 - **Agents.** Test final sur 50 incidents, aucune attaque perdue :
 
@@ -67,4 +68,19 @@ streamlit run src/isocrates/app/interface.py
 
 ```bash
 python -m unittest discover -s tests
+```
+
+Dans l'environnement `isocrates`, les 6 tests de XGBoost sont sautés. Pour les lancer :
+
+```bash
+~/envs/isocrates-gpu/bin/python -m unittest tests.test_boosting
+```
+
+## Second environnement (XGBoost)
+
+Le notebook 03b a besoin de XGBoost, absent de l'environnement `isocrates`. Il s'exécute avec `~/envs/isocrates-gpu`, dont les versions sont dans `requirements-gpu.txt`. Tout le reste du projet utilise `isocrates`.
+
+```bash
+cd notebooks
+PATH=~/envs/isocrates-gpu/bin:$PATH jupyter nbconvert --to notebook --execute --inplace 03b_xgboost_vs_rf.ipynb
 ```

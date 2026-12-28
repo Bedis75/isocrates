@@ -1,0 +1,25 @@
+{
+  "ecart": -0.01752674045856306,
+  "variation": 0.016606043498120115,
+  "condition_1": false,
+  "classes_perdues": [
+    "dos_goldeneye",
+    "ssh_patator"
+  ],
+  "condition_2": false,
+  "xgboost_meilleur": false,
+  "moyenne_rf": 0.9719044195166537,
+  "moyenne_xgboost": 0.9543776790580907,
+  "moyenne_rf_controle": 0.9747943141922869,
+  "reglages_xgboost": {
+    "max_depth": 10,
+    "learning_rate": 0.1,
+    "min_child_weight": 1
+  },
+  "reglages_rf_controle": {
+    "n_estimators": 300,
+    "max_features": 0.3,
+    "min_samples_leaf": 3
+  },
+  "ecrite_le": "2026-12-29 00:26:23"
+}

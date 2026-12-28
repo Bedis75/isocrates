@@ -1,0 +1,19 @@
+# Second environnement : ~/envs/isocrates-gpu (Python 3.11.15)
+# Sert au notebook 03b (XGBoost). L'environnement principal reste conda « isocrates ».
+# Versions relevées avec pip freeze. seaborn n'y est pas installé.
+xgboost-cpu==3.2.0
+shap==0.51.0
+scikit-learn==1.9.1
+numpy==2.4.6
+pandas==3.0.6
+pyarrow==26.0.0
+scipy==1.17.1
+joblib==1.6.0
+matplotlib==3.11.2
+# torch 2.14.1 avec carte graphique : version CUDA 13.0, à prendre sur
+# https://download.pytorch.org/whl/cu130 (gros téléchargement)
+torch==2.14.1+cu130
+# pour exécuter les notebooks
+ipykernel==7.4.0
+nbconvert==7.17.2
+nbformat==5.11.1

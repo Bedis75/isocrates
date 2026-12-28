@@ -1638,14 +1638,101 @@ L'unité est l'attaque : 0 sur 7, intervalle de 0 à 35 %. Pour une attaque donn
 
 ---
 
+## Étape 25 · 29 décembre 2026 · Notebook 03b : XGBoost ou Random Forest ?
+
+### 25.1 Ce qui a été fait
+
+Bedis a demandé de comparer XGBoost au Random Forest (RF) sur les attaques connues, et de l'utiliser s'il est vraiment meilleur. **Réponse : non, le RF est gardé.**
+
+- **Créés :** `notebooks/03b_xgboost_vs_rf.ipynb`, `src/isocrates/ml/boosting.py`, `tests/test_boosting.py` (6 tests), `eval/regles_xgboost_vs_rf.json` (règles, écrites avant tout entraînement), `eval/xgboost_vs_rf_decision.json` (décision, écrite avant d'ouvrir les tests), `reports/03b_xgboost_vs_rf.png`, `reports/03b_fenetres_shap.png`, `requirements-gpu.txt`.
+- **Non versionnés :** `models/03b_resultats.joblib` et `models/03b_modeles.joblib`, pour relancer le notebook en moins d'une minute.
+- **Modifiés :** `JOURNAL.md`, `CLAUDE.md`, `README.md`.
+- **Inchangés :** les modèles du pipeline, les autres notebooks, l'environnement conda.
+- **Coût :** 0 $, aucun appel au LLM. Environ 40 minutes de calcul sur 10 cœurs.
+
+**Nouvel environnement :** `~/envs/isocrates-gpu`, car l'environnement conda n'a pas XGBoost. Mêmes versions de numpy, pandas, scikit-learn et shap. Contrôle : le RF de graine 0 réentraîné là-bas donne exactement les mêmes prédictions sur val que `models/rf.joblib`.
+
+### 25.2 Notions utiles
+
+- **XGBoost :** des arbres de décision construits l'un après l'autre, chacun corrigeant les erreurs des précédents. Dans un RF, les arbres sont construits séparément puis votent.
+- **Arrêt automatique :** on cesse d'ajouter des arbres quand la perte (l'erreur que le modèle cherche à réduire) ne baisse plus sur val.
+- **Variation entre graines :** le score change un peu selon le hasard de l'entraînement. Un écart plus petit que cette variation ne prouve rien.
+
+### 25.3 Protocole
+
+- Réglages choisis sur **val seulement**, critère : macro-F1 sans heartbleed. Le notebook 03 avait choisi avec heartbleed ; sans lui, il aurait gardé le même RF.
+- XGBoost : 12 essais. RF : 6 essais de contrôle, en plus des 6 du notebook 03. Aucun poids de classe pour les deux.
+- 5 graines. **XGBoost est « meilleur » seulement si** son gain dépasse la variation entre graines **et** s'il ne perd pas plus de 0,01 de F1 sur une classe.
+- **Un piège évité :** sans tirage au hasard, XGBoost donne le même modèle pour toutes les graines, donc une variation nulle. On lui fait tirer 80 % des lignes et des colonnes.
+- Les tests sont mesurés une fois, après la décision. **Ils ont déjà servi à d'autres mesures du projet :** ils décrivent, ils ne prouvent pas.
+
+Réglages retenus : profondeur 10, taux d'apprentissage 0,1, `min_child_weight` 1, 63 à 92 arbres par classe.
+
+### 25.4 Résultats
+
+Moyenne [minimum ; maximum] sur 5 graines :
+
+| | RF gardé | XGBoost |
+|---|---|---|
+| **Macro-F1 val (décide)** | **0,972 [0,970 ; 0,973]** | **0,954 [0,947 ; 0,964]** |
+| dos_goldeneye, val | 0,999 | 0,894 |
+| dos_slowloris, val | 0,982 | 0,981 |
+| dos_slowhttptest, val | 0,834 | 0,829 |
+| ssh_patator, val | 0,989 | 0,979 |
+| Fausses alertes, val (149 818 flux normaux) | 12 | 20 |
+| Macro-F1 test_connu | 0,954 [0,950 ; 0,957] | 0,947 [0,933 ; 0,967] |
+| dos_slowloris, test_connu | 0,855 [0,827 ; 0,868] | 0,780 [0,675 ; 0,884] |
+| dos_slowhttptest, test_connu | 0,857 [0,811 ; 0,875] | 0,862 [0,832 ; 0,890] |
+| ssh_patator, test_connu | 0,974 | 0,993 |
+| Entraînement | 22 s | 18 s |
+| Prédiction de 100 000 flux | 0,11 s | 0,08 s |
+| Taille | 1,3 Mo | 0,3 Mo |
+
+**Décision :** écart de −0,0175, variation de 0,0166. Les deux conditions sont fausses (pertes nettes sur dos_goldeneye et ssh_patator).
+
+**Attaques inconnues, part des flux signalés, avec puis sans les 4 colonnes de fenêtre :**
+
+| | RF avec | RF sans | XGBoost avec | XGBoost sans |
+|---|---:|---:|---:|---:|
+| ddos | 97,3 % | 16,7 % | 2,7 % | 99,9 % |
+| portscan | 0,03 % | 0,1 % | 84,2 % | 0,5 % |
+| webattack_bruteforce | 10,7 % | 1,3 % | 43,9 % (0,1 à 88,9) | 2,5 % |
+| webattack_xss | 11,2 % | 0,3 % | 50,1 % (0,5 à 97,0) | 1,8 % |
+| bot | 0 % | 0 % | 0 % | 0 % |
+
+### 25.5 Ce qu'il faut retenir
+
+1. **L'écart sur val vient presque entièrement de dos_goldeneye.** XGBoost prend 190 de ses 1 015 flux pour du trafic normal, dont 180 dans la même minute. Sans cette attaque, l'écart tombe à 0,003. XGBoost n'est donc pas mauvais partout.
+2. **Sur test_connu, c'est une égalité.** XGBoost y est toutefois moins stable, surtout sur dos_slowloris.
+3. **XGBoost dépend beaucoup des fenêtres** pour les attaques inconnues : retirer 4 colonnes inverse ses résultats sur le portscan et le DDoS. Les 84 % de portscan sont presque tous appelés « dos_hulk », et l'autoencodeur les voit déjà. Ce n'est pas un avantage fiable.
+4. **SHAP :** 5 colonnes communes dans les deux « top 10 ». XGBoost mise surtout sur `w_conn` (24 %) et `dst_port` (20 %), le RF répartit mieux (8 % au plus).
+5. **Le RF n'a pas perdu à cause de sa petite grille :** le meilleur RF de contrôle obtient 0,975, soit 0,003 de mieux, moins que la variation entre graines, et il est environ 9 fois plus lent. On garde le RF actuel.
+
+### 25.6 Phrase pour la professeure
+
+> « Pourquoi pas XGBoost ? Nous l'avons testé avec 12 réglages et 5 graines, et une règle écrite d'avance. Sur la validation, il fait un peu moins bien que le Random Forest (0,954 contre 0,972), surtout parce qu'il rate une partie d'une attaque, dos_goldeneye. Sur le test connu, les deux sont à égalité. Nous gardons donc le Random Forest, qui est aussi plus stable d'une graine à l'autre. »
+
+### 25.7 Limites
+
+- L'écart dépend d'une attaque et presque d'une minute. Un autre réseau pourrait donner un autre ordre.
+- La cause des erreurs sur dos_goldeneye n'est que partiellement connue : sans les fenêtres, son F1 remonte de 0,894 à 0,934 seulement.
+- Petite grille, réglages choisis avec une seule graine. Une recherche plus large pourrait améliorer XGBoost. Le laisser aller jusqu'à 500 arbres ne suffit pas (0,964 au mieux).
+- Trois diagnostics ont été ajoutés après coup : la courbe des arbres, dos_goldeneye, et les noms donnés aux attaques inconnues.
+- SHAP est calculé sur une seule graine. heartbleed (2 flux en val) ne permet aucune conclusion.
+
+**Tests :** 40 au total. Dans l'environnement conda, 34 réussis et 6 sautés (ils ont besoin de XGBoost) ; ces 6 réussissent dans `~/envs/isocrates-gpu`.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Commit** de l'étape 24 par Bedis (l'étape 23 est committée : 0f48b51).
+1. **Commit** de l'étape 25 par Bedis (l'étape 24 est committée : 05e3ab8).
 2. ~~Mesurer les 7 attaques de val avec l'étiquette du RF cachée ?~~ **Fait** (24.7, 10 réponses par attaque) : aucune n'est écartée.
 3. **Combien d'incidents donner aux agents ?** (ouverte depuis l'étape 11) Conseil d'après l'étape 23 : ceux du budget, donc le tri d'abord, puis v4.
 4. **Faut-il que la vérification du RF soit celle qui confirme,** quand elle existe ? Conseil : non pour l'instant, une autre preuve peut suffire.
 5. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
+6. ~~Remplacer le RF par XGBoost ?~~ **Non** (étape 25) : la règle fixée d'avance garde le RF.
 
 ## Prochaine étape prévue
 
-Écrire le rapport et la présentation avec le tableau final et les 4 figures du notebook 08, et les 2 figures du notebook 09. L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.
+Écrire le rapport et la présentation avec le tableau final et les 4 figures du notebook 08, les 2 figures du notebook 09, et une phrase sur XGBoost (étape 25.6). L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.

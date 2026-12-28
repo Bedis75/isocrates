@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-28",
+  "ecrit": "Avant tout entraînement de XGBoost sur les données du projet. Seul essai fait avant : des données inventées, pour vérifier que la graine a un effet et que SHAP fonctionne.",
+  "question": "XGBoost reconnaît-il mieux les attaques connues que le Random Forest gardé ?",
+  "donnees": {
+    "entrainement": "train seulement",
+    "choix": "val seulement",
+    "interdit_pour_choisir": "test_connu et test_inconnu",
+    "note": "Ces deux tests ont déjà servi à d'autres mesures du projet (notebooks 03, 04, 04b, 04c, 05, 05b, 07d). Ils ne sont donc plus neufs : ils décrivent, ils ne prouvent pas."
+  },
+  "critere": {
+    "nom": "macro-F1 sur val, sans heartbleed (7 classes)",
+    "note": "Le notebook 03 choisissait avec les 8 classes. Sans heartbleed, il aurait gardé le même RF (profondeur 20, première des lignes à égalité à 0,9722). heartbleed (7 flux en train, 2 en val) reste affiché à part."
+  },
+  "rf_garde": {"max_depth": 20, "n_estimators": 100, "class_weight": null},
+  "desequilibre": "Aucun poids de classe pour XGBoost, comme pour le RF gardé.",
+  "grille_xgboost": {
+    "max_depth": [4, 6, 10],
+    "learning_rate": [0.1, 0.3],
+    "min_child_weight": [1, 0],
+    "arbres_max": 500,
+    "arret": "30 tours sans baisse de la perte (mlogloss) sur val",
+    "fixes": {"subsample": 0.8, "colsample_bytree": 0.8, "tree_method": "hist"},
+    "essais": 12,
+    "pourquoi_subsample": "Sans tirage au hasard, XGBoost donne exactement le même modèle pour toutes les graines : la variation serait nulle et la comparaison trompeuse. Le RF tire aussi au hasard des lignes et des colonnes.",
+    "pourquoi_min_child_weight": "La valeur par défaut (1) peut empêcher d'isoler une classe très rare. 0 laisse XGBoost aussi libre que le RF."
+  },
+  "grille_rf_controle": {
+    "max_depth": [20],
+    "n_estimators": [300],
+    "max_features": ["sqrt", 0.3],
+    "min_samples_leaf": [1, 3, 10],
+    "essais": 6,
+    "but": "Avec les 6 essais du notebook 03, le RF a aussi eu 12 essais. Contrôle à part : il ne remplace pas le RF gardé."
+  },
+  "egalite_dans_une_grille": "On garde la première ligne.",
+  "graines": {"choix_des_reglages": 0, "comparaison": [0, 1, 2, 3, 4]},
+  "decision": {
+    "ecart": "moyenne de XGBoost moins moyenne du RF gardé, sur 5 graines, avec le critère ci-dessus",
+    "variation": "le plus grand des deux écarts (maximum - minimum) entre graines, RF ou XGBoost",
+    "condition_1": "ecart > variation",
+    "condition_2": "sur aucune des 7 classes, le F1 moyen de XGBoost n'est inférieur de plus de 0,01 à celui du RF",
+    "perte_nette_par_classe": 0.01,
+    "meilleur": "les deux conditions sont vraies",
+    "sinon": "le RF est gardé, égalité comprise",
+    "controle": "Si XGBoost bat le RF gardé mais pas le RF de contrôle, le gain vient des réglages plus que du type de modèle : à dire dans le conseil. La décision ne change pas."
+  },
+  "tests": "test_connu et test_inconnu sont mesurés une seule fois, après l'écriture de la décision dans eval/xgboost_vs_rf_decision.json. Ils ne la changent pas.",
+  "fenetres": "Les deux modèles sont réentraînés sans w_conn, w_dst_ports, w_dst_hosts, w_rst_rate, mêmes réglages, mêmes 5 graines (comme 04c). C'est un diagnostic, il ne change pas la décision.",
+  "si_xgboost_gagne": "Enregistré sous un nouveau nom, pas branché. On compte sur val les étiquettes d'incidents qui changeraient.",
+  "calcul": "10 cœurs au plus, 0 dollar, aucun appel au LLM"
+}

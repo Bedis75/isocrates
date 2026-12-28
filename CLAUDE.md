@@ -133,7 +133,7 @@ Notebooks prévus :
 
 - Windows + **WSL2 Ubuntu-24.04**, projet dans `~/dev/isocrates`
 - Conda, environnement **`isocrates`**, Python 3.11
-- Installé : pandas, pyarrow, numpy, scikit-learn, shap, matplotlib, seaborn, jupyter, tqdm, python-dotenv, torch 2.15 (version CPU)
+- Installé : pandas, pyarrow, numpy, scikit-learn, shap, matplotlib, seaborn, jupyter, tqdm, python-dotenv, torch 2.15 (version CPU), chromadb, rank-bm25, sentence-transformers
 - RAM : 9,7 Go (+ 8 Go de swap) → charger un jour à la fois si besoin, `float32` pour les caractéristiques (jamais pour `timestamp`)
 - Connexion 4G limitée : prévenir avant tout gros téléchargement
 - `.gitignore` exclut `data/`, `*.csv`, `*.parquet`, modèles, `.env`
@@ -149,7 +149,7 @@ Notebooks prévus :
 | S5 | 18 → 24 nov. | Streamlit + évaluation |
 | S6 | 25 → 30 nov. | Rapport + présentation |
 
-## 9. État actuel (5 novembre 2026)
+## 9. État actuel (28 décembre 2026)
 
 Fait :
 - [x] Dépôt cloné, structure créée (`notebooks/`, `src/isocrates/{ml,rag,agents,app}`, `eval/`, `reports/`, `data/`)
@@ -181,9 +181,9 @@ Fait :
 - [x] Notebook `04c_fenetres_rf_ae.ipynb` : l'autoencodeur reste à 99 % sur portscan et 91 % sur DDoS sans fenêtres ; le RF chute sur DDoS (97 % à 17 %) ; bot instable dans tous les cas
 - [x] Pipeline validé : RF + autoencodeur. `src/isocrates/ml/fusion.py` + notebook `05_fusion_incidents.ipynb` : `data/processed/incidents/` (incidents sans vraie étiquette, vérité à part). test_inconnu : 262 715 flux en alerte, 487 incidents, dont **474 sans attaque (97,3 %)** ; chaque attaque est présente dans au moins un incident
 - [x] `src/isocrates/ml/priority.py` + notebook `05b_priorisation_incidents.ipynb` : score `rang_combine` et budget de 38,1 % des incidents, choisis sur val. test_inconnu : 185 incidents lus sur 487, les 13 avec attaque y sont, mais 172 lus restent sans attaque (93 %)
-- [ ] Commit « Étape 05 »
+- [x] Commit « Étape 05 » (615ef8b)
 - [ ] **Décision ouverte** (voir JOURNAL, étape 11) : combien d'incidents donner aux agents
-- [ ] Notebook `06_rag_attack.ipynb`
+- [ ] Notebook `06_rag_attack.ipynb` : base construite (991 fiches, 1 507 passages), modules dans `src/isocrates/rag/` (recherche hybride B2 de https://github.com/Bedis75/multi-agent-rag). 21 questions validées par Bedis et figées (`eval/questions_rag.json`). **Reste : mesure unique**
 
 ## 10. Références clés
 

@@ -791,12 +791,58 @@ Rang du premier incident par attaque sur test_inconnu : portscan 2, bot 4, DDoS 
 
 ---
 
+## Étape 12 · 28 décembre 2026 · Notebook 06, première partie : base de connaissances (RAG)
+
+### 12.1 Notions utiles
+
+- **RAG (recherche augmentée) :** on cherche d'abord des documents utiles, puis on les donne au LLM. Il s'appuie sur de vraies fiches au lieu de répondre de mémoire.
+- **MITRE ATT&CK :** catalogue officiel des techniques d'attaque (T1046...) et des mitigations, c'est-à-dire des protections (M1031...). **D3FEND :** catalogue officiel de techniques de défense (D3-ITF...).
+- **BM25 :** recherche par mots communs. **Vecteurs :** recherche par le sens. **RRF :** fusion des deux listes par leurs rangs. **Rerank :** un second modèle relit chaque passage avec la question et reclasse.
+- **Hit@5 :** part des questions dont une bonne fiche est dans les 5 premières. **MRR :** moyenne de 1 / rang de la première bonne fiche.
+
+### 12.2 Ce qui a été fait
+
+- **Installés (accord de Bedis) :** chromadb 1.5.9, rank-bm25 0.2.2, sentence-transformers 6.3.0 et leurs dépendances. numpy, scikit-learn et torch n'ont pas changé, et le RF et l'autoencodeur se rechargent.
+- **Données (non versionnées) :** ATT&CK Enterprise 20.2 (`data/raw/attack/`), D3FEND 1.6.0 (`data/raw/d3fend/`).
+- **Créés dans `src/isocrates/rag/` :** `config.py`, `knowledge.py`, `chunk.py`, `bm25_index.py`, `dense_index.py`, `fusion.py`, `reranker.py`, `retriever.py`, `evaluation.py`.
+- **Créés :** `notebooks/06_rag_attack.ipynb` (construction et contrôles) et `eval/questions_rag.json` (21 questions).
+- **Origine du code :** système B2 de https://github.com/Bedis75/multi-agent-rag (commit c6df79a), avec les mêmes réglages. Ajouts : filtre par type dans les deux index, regroupement par fiche, recherche par identifiant.
+
+### 12.3 Résultats
+
+| Type | Fiches | Passages |
+|---|---:|---:|
+| technique | 706 | 1 155 |
+| mitigation | 44 | 111 |
+| d3fend | 241 | 241 |
+| **Total** | **991** | **1 507** |
+
+- 30 fiches D3FEND sans définition sont exclues (accord de Bedis).
+- 111 techniques n'ont aucune mitigation officielle : les agents devront le dire, pas en inventer.
+- 36 passages sur 1 507 dépassent la limite du modèle de vecteurs (256 tokens) : leur fin est ignorée par cet index, mais pas par BM25.
+- `get_by_id("T1046")` renvoie Network Service Discovery et ses 3 mitigations : M1042, M1031, M1030.
+
+**Étiquette du RF :** `search` ne peut pas filtrer dessus. Mais même comme simple indice, elle change l'ordre. Pour une question décrivant une inondation, T1498 (la bonne famille) est au rang 2 sans indice, au rang 1 avec `dos_hulk`, et au rang 3 avec un faux indice `ftp_patator`. C'est un seul exemple, pas une mesure.
+
+### 12.4 Limites
+
+- Les questions et réponses attendues sont rédigées par Claude à partir des fiches officielles, sans utiliser le moteur de recherche. Bedis les a validées avant toute mesure (voir 12.5).
+- Avec 21 questions, une seule réponse change le Hit@5 d'environ 5 points.
+- Les questions doivent être posées en anglais, langue des fiches et des modèles.
+
+### 12.5 Validation des questions, avant la mesure
+
+- **Corrections de Bedis :** Q01 n'accepte plus que T1046 ; Q14 n'accepte plus que M1030 et M1035. Les 19 autres sont inchangées.
+- **Mots communs entre chaque question et les titres attendus :** au plus un mot par titre. Q17 et Q18 : aucun. Q20 : « database », 1 mot sur 4. Q04 (« password ») et Q21 (« account ») : 1 mot sur 2. Aucune reformulation nécessaire.
+- **Fichier figé et committé avant la mesure**, avec les étiquettes du test complémentaire sur le RF.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Combien d'incidents donner aux agents ?** Le budget en laisse 185 sur test_inconnu, soit beaucoup d'appels LLM. Proposition : pour l'évaluation (notebook 08), un échantillon fixé à l'avance avec tous les incidents avec attaque et une partie tirée au sort des incidents sans attaque, y compris hors budget.
-2. **Commit Git** des étapes 9, 10 et 11 pas encore fait.
-3. Le planning a environ une semaine de retard : la semaine S3 (RAG) a commencé le 4 novembre, et il reste à commencer le notebook 06.
+1. **Combien d'incidents donner aux agents ?** Proposition : un échantillon fixé à l'avance, avec tous les incidents avec attaque et une partie tirée au sort des incidents sans attaque, y compris hors budget.
+2. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-`notebooks/06_rag_attack.ipynb` : bases ATT&CK, mitigations et D3FEND dans ChromaDB et BM25. Attention : ChromaDB, BM25, et sans doute un modèle d'embeddings restent à installer sur la connexion 4G. Prévenir Bedis de la taille avant de télécharger.
+Questions validées et figées : une seule mesure (BM25, vecteurs, hybride + rerank), sans réglage ensuite, puis citation du dépôt B2 dans le rapport. Ensuite, `notebooks/07_agents.ipynb`.

@@ -1,0 +1,271 @@
+{
+  "valide_par_bedis": true,
+  "date_validation": "2026-12-28",
+  "regle": "Fichier figé avant la mesure : plus aucun changement de question, de réponse ou d'étiquette après avoir vu les résultats.",
+  "questions": [
+    {
+      "id": "Q01",
+      "type": "technique",
+      "attaques": "portscan",
+      "question": "One internal host tried about a thousand different ports on the same server within a minute, and almost every connection was refused. What is the attacker doing?",
+      "traduction": "Une machine interne essaie environ mille ports différents d'un même serveur en une minute, et presque toutes les connexions sont refusées. Que fait l'attaquant ?",
+      "attendu": [
+        "T1046"
+      ],
+      "raison": "Le scan vient d'une machine interne : découverte de services (choix de Bedis : T1595, scan avant intrusion, est retiré)."
+    },
+    {
+      "id": "Q02",
+      "type": "technique",
+      "attaques": "ddos",
+      "question": "Thousands of connections per minute from outside saturate the bandwidth of our web server. Which attack is this?",
+      "traduction": "Des milliers de connexions par minute venues de l'extérieur saturent la bande passante de notre serveur web. Quelle attaque ?",
+      "attendu": [
+        "T1498",
+        "T1498.001"
+      ],
+      "raison": "Saturation du réseau, par envoi direct."
+    },
+    {
+      "id": "Q03",
+      "type": "technique",
+      "attaques": "dos_slowloris, dos_hulk",
+      "question": "A client keeps many HTTP connections open for a long time so the web server has no free slot for real visitors. Which technique is it?",
+      "traduction": "Un client garde longtemps ouvertes de nombreuses connexions HTTP : le serveur web n'a plus de place pour les vrais visiteurs. Quelle technique ?",
+      "attendu": [
+        "T1499",
+        "T1499.002"
+      ],
+      "raison": "C'est le service qui est épuisé, pas la bande passante."
+    },
+    {
+      "id": "Q04",
+      "type": "technique",
+      "attaques": "ssh_patator, ftp_patator",
+      "question": "Hundreds of failed SSH logins on one server, trying one password after another. What is this?",
+      "traduction": "Des centaines de connexions SSH échouées sur un serveur, un mot de passe après l'autre. Qu'est-ce que c'est ?",
+      "attendu": [
+        "T1110",
+        "T1110.001"
+      ],
+      "raison": "Force brute, par essais de mots de passe."
+    },
+    {
+      "id": "Q05",
+      "type": "technique",
+      "attaques": "webattack_sql_injection",
+      "question": "Someone typed database commands into a form of our public website to read hidden records. Which technique applies?",
+      "traduction": "Quelqu'un a tapé des commandes de base de données dans un formulaire de notre site public pour lire des données cachées. Quelle technique ?",
+      "attendu": [
+        "T1190"
+      ],
+      "raison": "Exploitation d'une application exposée sur Internet."
+    },
+    {
+      "id": "Q06",
+      "type": "technique",
+      "attaques": "heartbleed",
+      "question": "An attacker abuses a bug in the encryption library of our web server to read secrets and passwords from its memory. Which technique is it?",
+      "traduction": "Un attaquant exploite une faille de la bibliothèque de chiffrement du serveur web pour lire des secrets et mots de passe en mémoire. Quelle technique ?",
+      "attendu": [
+        "T1190",
+        "T1212"
+      ],
+      "raison": "Faille d'un service public (T1190), exploitée pour obtenir des identifiants (T1212)."
+    },
+    {
+      "id": "Q07",
+      "type": "technique",
+      "attaques": "bot",
+      "question": "An infected workstation regularly contacts an outside server over ordinary HTTP to receive orders. Which technique is it?",
+      "traduction": "Un poste infecté contacte régulièrement un serveur extérieur en HTTP ordinaire pour recevoir des ordres. Quelle technique ?",
+      "attendu": [
+        "T1071",
+        "T1071.001"
+      ],
+      "raison": "Commande et contrôle caché dans du trafic web."
+    },
+    {
+      "id": "Q08",
+      "type": "mitigation",
+      "attaques": "portscan",
+      "question": "How can we stop outsiders from finding services that nobody uses on our servers?",
+      "traduction": "Comment empêcher de découvrir sur nos serveurs des services que personne n'utilise ?",
+      "attendu": [
+        "M1042"
+      ],
+      "raison": "Relation officielle avec T1046 : fermer les ports et services inutiles."
+    },
+    {
+      "id": "Q09",
+      "type": "mitigation",
+      "attaques": "portscan, bot",
+      "question": "Which measure recognises known attack patterns in the traffic and stops them at the edge of the network?",
+      "traduction": "Quelle mesure reconnaît des schémas d'attaque connus dans le trafic et les arrête à l'entrée du réseau ?",
+      "attendu": [
+        "M1031"
+      ],
+      "raison": "Relation officielle avec T1046 et T1071."
+    },
+    {
+      "id": "Q10",
+      "type": "mitigation",
+      "attaques": "ddos, dos_hulk",
+      "question": "Our web server is flooded with requests. What can we put in place to drop the unwanted packets before they reach it?",
+      "traduction": "Notre serveur web est inondé de requêtes. Que mettre en place pour jeter les paquets indésirables avant qu'ils l'atteignent ?",
+      "attendu": [
+        "M1037"
+      ],
+      "raison": "Seule mitigation officielle de T1498 et T1499."
+    },
+    {
+      "id": "Q11",
+      "type": "mitigation",
+      "attaques": "ssh_patator, ftp_patator",
+      "question": "What should happen to a login after too many wrong password attempts?",
+      "traduction": "Que doit-il arriver à un compte après trop de mots de passe faux ?",
+      "attendu": [
+        "M1036"
+      ],
+      "raison": "Relation officielle avec T1110 : verrouillage du compte."
+    },
+    {
+      "id": "Q12",
+      "type": "mitigation",
+      "attaques": "ssh_patator, ftp_patator",
+      "question": "A guessed password should not be enough to get in. What do we add?",
+      "traduction": "Un mot de passe deviné ne doit pas suffire pour entrer. Qu'ajoute-t-on ?",
+      "attendu": [
+        "M1032"
+      ],
+      "raison": "Relation officielle avec T1110."
+    },
+    {
+      "id": "Q13",
+      "type": "mitigation",
+      "attaques": "heartbleed",
+      "question": "A public server runs an old library with a known security hole. What is the first thing to do?",
+      "traduction": "Un serveur public utilise une vieille bibliothèque avec une faille connue. Que faire en premier ?",
+      "attendu": [
+        "M1051"
+      ],
+      "raison": "Relation officielle avec T1190 et T1212."
+    },
+    {
+      "id": "Q14",
+      "type": "mitigation",
+      "attaques": "bot, portscan",
+      "question": "If one workstation is compromised, how do we prevent it from reaching our critical servers?",
+      "traduction": "Si un poste est compromis, comment l'empêcher d'atteindre nos serveurs critiques ?",
+      "attendu": [
+        "M1030",
+        "M1035"
+      ],
+      "raison": "Segmentation, ou limitation de l'accès par le réseau (choix de Bedis : M1037 retiré)."
+    },
+    {
+      "id": "Q15",
+      "type": "d3fend",
+      "attaques": "portscan",
+      "question": "How do we spot a machine that receives refusals on hundreds of ports?",
+      "traduction": "Comment repérer une machine qui se fait refuser des centaines de ports ?",
+      "attendu": [
+        "D3-CAA"
+      ],
+      "raison": "Analyse des connexions échouées."
+    },
+    {
+      "id": "Q16",
+      "type": "d3fend",
+      "attaques": "ddos, dos_hulk",
+      "question": "How do we notice that a server suddenly gets far more connections than usual?",
+      "traduction": "Comment remarquer qu'un serveur reçoit soudain beaucoup plus de connexions que d'habitude ?",
+      "attendu": [
+        "D3-ISVA"
+      ],
+      "raison": "Analyse du volume de sessions entrantes."
+    },
+    {
+      "id": "Q17",
+      "type": "d3fend",
+      "attaques": "ddos, portscan",
+      "question": "Which defence blocks packets coming from the Internet before they reach our servers?",
+      "traduction": "Quelle défense bloque les paquets venus d'Internet avant nos serveurs ?",
+      "attendu": [
+        "D3-ITF",
+        "D3-NTF"
+      ],
+      "raison": "Filtrage entrant, ou filtrage réseau en général."
+    },
+    {
+      "id": "Q18",
+      "type": "d3fend",
+      "attaques": "bot",
+      "question": "How can we prevent an infected computer from calling its controller on the Internet?",
+      "traduction": "Comment empêcher un ordinateur infecté de joindre son contrôleur sur Internet ?",
+      "attendu": [
+        "D3-OTF",
+        "D3-NTF"
+      ],
+      "raison": "Filtrage sortant, ou filtrage réseau en général."
+    },
+    {
+      "id": "Q19",
+      "type": "d3fend",
+      "attaques": "ssh_patator, ftp_patator",
+      "question": "How do we detect that the number of login failures of a user is abnormal?",
+      "traduction": "Comment détecter qu'un utilisateur a un nombre anormal d'échecs de connexion ?",
+      "attendu": [
+        "D3-ANET"
+      ],
+      "raison": "Comparaison des authentifications au profil habituel."
+    },
+    {
+      "id": "Q20",
+      "type": "d3fend",
+      "attaques": "webattack_sql_injection",
+      "question": "Which check finds malicious commands hidden in requests sent to the database?",
+      "traduction": "Quel contrôle trouve des commandes malveillantes cachées dans les requêtes envoyées à la base ?",
+      "attendu": [
+        "D3-DQSA"
+      ],
+      "raison": "Analyse des requêtes de base de données."
+    },
+    {
+      "id": "Q21",
+      "type": "d3fend",
+      "attaques": "ssh_patator, ftp_patator",
+      "question": "An account is under a password guessing attack. How do we make it unusable for a while?",
+      "traduction": "Un compte subit des essais de mots de passe. Comment le rendre inutilisable un moment ?",
+      "attendu": [
+        "D3-AL"
+      ],
+      "raison": "Désactivation temporaire du compte."
+    }
+  ],
+  "test_etiquette_rf": {
+    "note": "Complément, à part de la mesure principale. Le RF ne connaît pas portscan, sql_injection ni bot : Q01, Q05 et Q07 n'ont donc pas de bonne étiquette possible. Pour Q02 (DDoS), dos_hulk est l'étiquette que le RF donne réellement dans 97,7 % des cas : nom faux, mais famille proche.",
+    "cas": [
+      {
+        "id": "Q02",
+        "bonne": "dos_hulk",
+        "fausse": "ftp_patator"
+      },
+      {
+        "id": "Q03",
+        "bonne": "dos_slowloris",
+        "fausse": "ssh_patator"
+      },
+      {
+        "id": "Q04",
+        "bonne": "ssh_patator",
+        "fausse": "dos_hulk"
+      },
+      {
+        "id": "Q06",
+        "bonne": "heartbleed",
+        "fausse": "dos_goldeneye"
+      }
+    ]
+  }
+}

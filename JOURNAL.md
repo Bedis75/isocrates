@@ -838,11 +838,63 @@ Rang du premier incident par attaque sur test_inconnu : portscan 2, bot 4, DDoS 
 
 ---
 
+## Étape 13 · 28 décembre 2026 · Notebook 06, seconde partie : mesure de la recherche
+
+**Conditions :** 21 questions figées dans le commit `4ace2bb` avant la mesure (le notebook vérifie que le fichier n'a pas changé). Filtre par type partout. Aucun réglage changé ensuite. Mesure principale sans l'étiquette du RF.
+
+### 13.1 Résultats
+
+| Méthode | Hit@1 | Hit@5 | MRR |
+|---|---:|---:|---:|
+| BM25 | 3 sur 21 | 7 sur 21 | 0,212 |
+| **Vecteurs** | **7 sur 21** | **12 sur 21** | **0,465** |
+| Hybride + rerank | 5 sur 21 | 11 sur 21 | 0,340 |
+
+Par type (Hit@1 · Hit@5 · MRR, sur 7 questions) :
+
+| Type | BM25 | Vecteurs | Hybride + rerank |
+|---|---|---|---|
+| technique | 1 · 2 · 0,206 | 2 · 3 · 0,378 | 1 · 2 · 0,229 |
+| mitigation | 2 · 4 · 0,357 | 2 · 5 · 0,500 | **4 · 7 · 0,664** |
+| d3fend | 0 · 1 · 0,071 | **3 · 4 · 0,518** | 0 · 2 · 0,126 |
+
+**Questions ratées en Hit@5 :**
+- hybride (10) : Q01, Q03, Q05, Q06, Q07, Q15, Q16, Q17, Q18, Q19 ;
+- vecteurs (9) : Q01, Q05, Q06, Q07, Q08, Q13, Q16, Q18, Q19.
+
+Le détail de ce qui a été trouvé à la place est dans le notebook. Exemple : pour Q01 (portscan), les trois méthodes placent T1205.001 Port Knocking en premier au lieu de T1046.
+
+**Complément, étiquette du RF (rang de la bonne fiche, hybride) :**
+
+| Question | Sans | Bonne étiquette | Fausse étiquette |
+|---|---|---|---|
+| Q02 (DDoS) | 1 | 1 (dos_hulk) | 1 (ftp_patator) |
+| Q03 (slowloris) | 10 | 7 (dos_slowloris) | absente des 10 (ssh_patator) |
+| Q04 (SSH) | 2 | 2 (ssh_patator) | 1 (dos_hulk) |
+| Q06 (heartbleed) | absente | absente (heartbleed) | absente (dos_goldeneye) |
+
+### 13.2 Ce qu'il faut retenir
+
+1. **L'hybride + rerank n'est pas le meilleur au total.** Les vecteurs seuls font légèrement mieux, mais une seule question les sépare en Hit@5 : ce n'est pas assez pour conclure.
+2. **Selon le type, le classement change :** l'hybride est le meilleur sur les mitigations (7 sur 7), les vecteurs sur D3FEND (4 sur 7).
+3. **Les techniques sont mal trouvées par toutes les méthodes** (au mieux 3 sur 7).
+4. **Le rerank enterre de bonnes fiches :** la bonne fiche est parmi les candidats pour 19 questions sur 21, mais seulement 11 finissent dans les 5 premières.
+5. **Ce n'est pas un bug :** le classement est identique à celui du code B2 d'origine sur les 21 questions.
+6. **L'étiquette du RF : aucune conclusion** avec 4 questions.
+7. L'hybride reste la méthode par défaut : changer maintenant serait choisir sur les questions de test.
+
+### 13.3 Rapport
+
+Le dépôt B2 est cité dans `references.bib` (clé `multiagentrag`) et dans le chapitre 1. Le PDF n'est pas recompilé, car LaTeX n'est pas installé dans WSL.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Combien d'incidents donner aux agents ?** Proposition : un échantillon fixé à l'avance, avec tous les incidents avec attaque et une partie tirée au sort des incidents sans attaque, y compris hors budget.
-2. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
+1. **Comment aider l'agent ATT&CK à trouver la technique ?** Proposition : le laisser reformuler sa question en vocabulaire de sécurité (par exemple « network service scanning ») et relancer la recherche. À évaluer sur de **nouvelles** questions, pas sur ces 21.
+2. **Combien d'incidents donner aux agents ?** Proposition : un échantillon fixé à l'avance, avec tous les incidents avec attaque et une partie tirée au sort des incidents sans attaque, y compris hors budget.
+3. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-Questions validées et figées : une seule mesure (BM25, vecteurs, hybride + rerank), sans réglage ensuite, puis citation du dépôt B2 dans le rapport. Ensuite, `notebooks/07_agents.ipynb`.
+`notebooks/07_agents.ipynb` : graphe LangGraph des 4 agents. À décider avant : quel LLM (API ou modèle local), son coût, et le téléchargement éventuel.

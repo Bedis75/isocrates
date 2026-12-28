@@ -183,7 +183,9 @@ Fait :
 - [x] `src/isocrates/ml/priority.py` + notebook `05b_priorisation_incidents.ipynb` : score `rang_combine` et budget de 38,1 % des incidents, choisis sur val. test_inconnu : 185 incidents lus sur 487, les 13 avec attaque y sont, mais 172 lus restent sans attaque (93 %)
 - [x] Commit « Étape 05 » (615ef8b)
 - [ ] **Décision ouverte** (voir JOURNAL, étape 11) : combien d'incidents donner aux agents
-- [ ] Notebook `06_rag_attack.ipynb` : base construite (991 fiches, 1 507 passages), modules dans `src/isocrates/rag/` (recherche hybride B2 de https://github.com/Bedis75/multi-agent-rag). 21 questions validées par Bedis et figées (`eval/questions_rag.json`). **Reste : mesure unique**
+- [x] Notebook `06_rag_attack.ipynb` : base construite (991 fiches, 1 507 passages), modules dans `src/isocrates/rag/` (recherche hybride B2 de https://github.com/Bedis75/multi-agent-rag). 21 questions validées par Bedis et figées (`eval/questions_rag.json`). Mesure unique, Hit@5 : vecteurs 12 sur 21, hybride + rerank 11, BM25 7. **L'hybride n'est pas le meilleur au total** (7 sur 7 sur les mitigations, 2 sur 7 sur les techniques). Il reste la méthode par défaut : ne rien régler sur ces 21 questions
+- [ ] Commit des résultats de l'étape 06
+- [ ] Notebook `07_agents.ipynb`
 
 ## 10. Références clés
 

@@ -133,7 +133,7 @@ Notebooks prévus :
 - `07e_graphe_complet.ipynb` : les 4 agents reliés, mesure sur val
 - `07f_reponse_v2.ipynb` : agent Réponse v2 (trois règles dans le code), avant / après sur val
 - (étape 22 : interface Streamlit, sans notebook ; tests avec `python -m unittest discover -s tests`)
-- `08_evaluation.ipynb` : 3 configurations (ML seul, LLM seul, ISOCRATES) + comparaisons
+- `08_evaluation.ipynb` : évaluation finale : ML seul, ML + LLM sans outils, ML + Enquêteur v4, avec et sans le tri, et les comparaisons demandées. **Pas de vrai « LLM seul »** : la version a) reçoit déjà les incidents du ML
 
 ## 7. Environnement
 
@@ -210,8 +210,11 @@ Fait :
 - [x] Commit de l'étape 21 (7990ddc)
 - [x] **Interface Streamlit** (`src/isocrates/app/` : `prepare_replay.py`, `logic.py`, `interface.py`), avec l'agent Réponse v2. Rejeu de 67 incidents de val dans `data/app/rejeu.json` (sans vraie étiquette), décisions dans `data/app/decisions.jsonl` (ajout seulement, **ne jamais l'effacer**). Toute action sauf vérification et observation (`a_confirmer`, D3-MFA compris) demande une vérification « confirme l'attaque » et une conclusion autre que « fausse alerte », sinon elle est refusée ou suspendue : contrôle dans `record_decision` et `compute_state`. Fausses alertes écartées : deux vérifications générales ajoutées par le code. À l'écran, numéros neutres `cas_01` à `cas_67` seulement ; l'identifiant d'origine reste dans `rejeu.json` et le journal (à utiliser pour le notebook 08). 23 tests dans `tests/`, 0 $
 - [x] Filtre des verbes interdits complété (« blocage », « filtrage », « quarantaine »...) : résultats de 07f inchangés
-- [ ] Commit de l'étape 22 par Bedis
-- [ ] Notebook 08 (évaluation)
+- [x] Commit de l'étape 22 (79a0ba2)
+- [x] **Notebook 08 (évaluation finale)**, 0 $, API bloquée ; fonctions dans `src/isocrates/evaluation.py` (Wilson, McNemar exact, relecture des sorties), figures `reports/08_*.png`, 28 tests en tout. Test final, 50 incidents, 0 attaque perdue partout (0 sur 13 : intervalle de 0 à 23 %) : à lire sans / avec tri : ML seul 50 / 33, a) 35 / 29, v4 32 / 27. **Aucune des 11 comparaisons n'est prouvée** (v4 contre a) : p = 0,25). La version a) change de décision 4 fois sur 14 sur les mêmes attaques. Écart trouvé : 0,091 $ et non 0,092 $ à l'étape 19.5
+- [ ] Commit de l'étape 23 par Bedis
+- [ ] Expérience conseillée, à lancer seulement avec l'accord de Bedis : v4 relancé 5 fois sur les 47 incidents de val (environ 0,36 $), avec un dossier de cache par répétition
+- [ ] Rapport et présentation
 
 ## 10. Références clés
 

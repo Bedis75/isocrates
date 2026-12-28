@@ -6,6 +6,32 @@ Le ML détecte, les agents LLM expliquent, l'humain décide. Projet fédéré IA
 
 Le détail de chaque étape est dans `JOURNAL.md`.
 
+## Résultats principaux
+
+Données : LYCOS-IDS2017, découpage temporel. L'évaluation complète est dans `notebooks/08_evaluation.ipynb`.
+
+- **Détection.** Random Forest pour les attaques connues (macro-F1 0,957), autoencodeur pour les inconnues : il voit presque tout le portscan et le DDoS, mais presque aucun flux des attaques web.
+- **Tri.** Sur jeudi et vendredi, 655 443 flux donnent 487 incidents. Le tri en fait lire 185 et garde les 13 attaques.
+- **Agents.** Test final sur 50 incidents, aucune attaque perdue :
+
+| Incidents à lire | Sans tri | Avec tri |
+|---|---:|---:|
+| ML seul | 50 | 33 |
+| ML + LLM sans outils | 35 | 29 |
+| ML + Enquêteur (LLM avec outils) | 32 | 27 |
+
+- **Coût.** Environ 0,004 $ par incident à lire, 0,54 $ pour tout le projet.
+
+![Incidents à lire selon la configuration](reports/08_configurations.png)
+
+## Limites
+
+- **Peu d'attaques :** 13 au test final. « 0 perdue » reste compatible avec un vrai taux allant jusqu'à 23 %.
+- **Écarts non prouvés :** l'avantage de l'Enquêteur sur le LLM sans outils peut venir du hasard.
+- **Beaucoup de fausses alertes :** 93 % des incidents gardés par le tri.
+- **Un seul réseau de test,** et aucun analyste n'a essayé l'interface.
+- **Pas de comparaison avec un LLM seul :** toutes les versions reçoivent les incidents préparés par le ML.
+
 ## Interface de l'analyste
 
 Testée avec Python 3.11 et **Streamlit 1.69.0**, dans l'environnement conda `isocrates`. Toutes les commandes se lancent depuis la racine du projet.

@@ -1426,13 +1426,104 @@ Ces corrections viennent en partie d'erreurs vues sur le test : les mesurer dema
 
 ---
 
+## Étape 23 · 28 décembre 2026 · Notebook 08 : évaluation finale
+
+### 23.1 Ce qui a été fait
+
+- **Créés :** `notebooks/08_evaluation.ipynb` (exécuté en entier, environ une minute), `src/isocrates/evaluation.py` (intervalles, comparaisons, relecture des anciens notebooks), `tests/test_evaluation.py` (5 tests), et 4 figures : `reports/08_detection.png`, `08_tri_incidents.png`, `08_configurations.png`, `08_intervalles.png`.
+- **Modifiés :** `JOURNAL.md`, `CLAUDE.md`, `README.md`.
+- **Inchangés :** les modèles, les seuils, les consignes, les agents et les autres notebooks.
+- **Coût : 0 $.** L'API est bloquée, toutes les réponses viennent du cache. Total du projet, avant comme après : 0,536896 $, 895 appels.
+- **Test final (07d) :** seulement relu. Aucun réglage n'en est tiré.
+
+### 23.2 Explication simple pour la professeure
+
+Le système a trois étages. Le ML repère les flux suspects et les regroupe en incidents. Un tri choisit les incidents à lire en premier. Le LLM écarte ensuite une partie des fausses alertes et propose des actions. L'humain décide.
+
+**Ce qu'on a mesuré à la fin :** sur jeudi et vendredi, 655 443 flux deviennent 487 incidents. Le tri en garde 185, sans perdre une des 13 attaques. Sur les 50 incidents du test final, le LLM n'en perd aucune non plus et réduit un peu plus la lecture.
+
+**Pourquoi il faut rester prudent :** il n'y a que 13 attaques au test final et 7 sur val.
+- **L'intervalle à 95 %** dit quels taux restent possibles. « 0 attaque perdue sur 13 » reste compatible avec un vrai taux allant jusqu'à 23 %.
+- **Le test de McNemar** compare deux versions sur les mêmes incidents. S'il y a 3 incidents dans un sens et 0 dans l'autre, c'est comme obtenir 3 fois « pile » de suite : cela arrive souvent (p = 0,25).
+
+### 23.3 Résultats
+
+| Question | Réponse | Chiffre | Solidité |
+|---|---|---|---|
+| Modèle pour les attaques connues | presque égaux, RF gardé car explicable | macro-F1 test_connu : 0,957 contre 0,933 pour le MLP (ordre inverse sur val) | faible |
+| Modèle pour les attaques inconnues | autoencodeur, sauf attaques web | rappel moyen test_inconnu : 0,47 contre 0,09 | forte |
+| Le tri garde-t-il les attaques ? | oui | 487 → 185 incidents, 13 attaques sur 13 | moyenne |
+| Reste-t-il trop de fausses alertes ? | oui | 93 % des incidents lus | forte |
+| Le LLM perd-il des attaques ? | aucune vue | 0 sur 13 (0 à 23 %) | moyenne |
+| Gain du LLM après le tri | petit | 33 → 27 incidents sur 50 | moyenne |
+| Les outils de v4 aident-ils ? | non prouvé | 8 attaques reconnues contre 5, p = 0,25 | faible |
+| L'étiquette du RF aide-t-elle ? | pour la technique, peut-être | 6 techniques justes contre 3 sur 7, p = 0,25 (val) | faible |
+| Le RAG améliore-t-il les réponses ? | non montré | 20 sur 20 pour A, B et C | faible |
+| Actions officielles | oui, garanti par le code | 0 ID inventé ou hors liste (val) | forte |
+| Réponse v2 meilleure que v1 ? | pas sur de nouveaux cas | filtrages à tort : 3 → 3 sur 20 (val) | faible |
+| Pannes simulées | l'incident arrive toujours à l'analyste | 42 sur 42 | forte |
+| Le LLM répond-il toujours pareil ? | non | a) change 4 fois sur 14 ; v4 non mesuré (val) | moyenne |
+| Coût | très bas | 0,0038 $ par incident à lire (val) | forte |
+
+**Les 6 configurations du test final (50 incidents, 0 attaque perdue partout) :**
+
+| | À lire, sans tri | À lire, avec tri |
+|---|---:|---:|
+| ML seul | 50 | 33 |
+| a) ML + LLM sans outils | 35 | 29 |
+| v4 : ML + Enquêteur | 32 | 27 |
+
+**Estimation ajoutée :** les 20 fausses alertes du budget ont été tirées au hasard. On peut donc estimer que « tri + v4 » laisserait environ 133 incidents à lire sur les 185 de test_inconnu, entre 96 et 160. C'est un calcul, pas une mesure.
+
+### 23.4 Ce qui est nouveau dans cette étape
+
+1. **Aucune des 11 comparaisons annoncées n'est prouvée** quand on tient compte du nombre de tests. Deux donnent un indice : la méthode C fournit plus souvent la bonne fiche que B (p = 0,016), et v2 propose moins de filtrages sur les incidents déjà vus (p = 0,031). Le second effet est imposé par le code.
+2. **Il n'y a pas de vrai « LLM seul ».** La version a) reçoit des incidents déjà préparés par le ML. On l'appelle donc « ML + LLM sans outils ». Un LLM qui lirait les flux bruts n'a pas été mesuré. `CLAUDE.md` est corrigé.
+3. **Le LLM change d'avis.** Les 7 attaques de val avaient été données deux fois à la version a), avec un texte identique au numéro près. Sa décision change 4 fois sur 14, toujours entre « attaque » et « incertain ». C'est du même ordre que les écarts entre a) et v4.
+
+### 23.5 Écarts avec les anciens chiffres
+
+23 lignes du journal sur 24 sont retrouvées par le code.
+
+| Écart | Explication |
+|---|---|
+| Étape 19.5 : coût de v4, étiquette cachée, 0,092 $ | la bonne valeur est 0,091 $ : le nombre avait été arrondi deux fois |
+| 895 appels payés, mais 878 réponses dans le cache | 17 appels (0,0075 $) n'ont pas de réponse gardée. Cause non vérifiée : peut-être des demandes identiques lancées en parallèle, ou des essais. Aucun résultat n'en dépend |
+
+### 23.6 Ce que le projet ne prouve pas
+
+- Que le système marche sur un autre réseau : un seul banc d'essai, 5 jours.
+- Que le LLM ne perd jamais d'attaque, ou que v4 bat a).
+- Que ISOCRATES bat un LLM seul : ce n'est pas mesuré.
+- Que les agents ATT&CK et Réponse marchent sur des attaques inconnues : ils n'ont été mesurés que sur val.
+- Que l'analyste gagne du temps : aucun analyste n'a essayé l'interface.
+
+### 23.7 Expériences possibles ensuite (non lancées)
+
+| Expérience | Coût estimé | Intérêt |
+|---|---:|---|
+| **a) relancer v4 5 fois sur les 47 incidents de val** | **0,36 $** | **le plus utile : mesure si ses réponses changent** |
+| b) méthodes A et C sur les 7 attaques de val | 0,02 $ au plus | moyen : 7 attaques seulement |
+| c) v4 avec un modèle plus grand, une fois sur val | 1,42 $ (Sonnet 5.6) ou 2,84 $ (Opus 5.6) | moyen, et au-dessus de la limite de 0,50 $ |
+
+Pour a), il faut un dossier de cache par répétition, sinon le cache redonne la même réponse. Pour c), on suppose le même nombre de tokens.
+
+### 23.8 Limites
+
+- Les intervalles supposent des incidents indépendants. Certains sont liés (5 portscans de la même machine) : les vrais intervalles sont donc plutôt plus larges.
+- La solidité (forte, moyenne, faible) est un jugement écrit par Claude, avec des critères donnés dans le notebook.
+- Certains contrôles (pannes, masquage) et les résultats du RAG sont lus dans les sorties des anciens notebooks, pas refaits.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Commit** de l'étape 22 par Bedis (l'étape 21 est committée : 7990ddc).
-2. **Faut-il que la vérification du RF soit celle qui confirme,** quand elle existe ? Conseil : non pour l'instant, une autre preuve peut suffire.
-3. **Combien d'incidents donner aux agents ?** (décision ouverte depuis l'étape 11) Le budget de l'étape 11 seul laisse 33 incidents sur 50 à lire, et 27 avec v4 en plus.
-4. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
+1. **Commit** de l'étape 23 par Bedis (l'étape 22 est committée : 79a0ba2).
+2. **Lancer l'expérience a) ?** (environ 0,36 $) Conseil : oui, c'est la limite la plus facile à lever.
+3. **Combien d'incidents donner aux agents ?** (ouverte depuis l'étape 11) Conseil d'après l'étape 23 : ceux du budget, donc le tri d'abord, puis v4.
+4. **Faut-il que la vérification du RF soit celle qui confirme,** quand elle existe ? Conseil : non pour l'instant, une autre preuve peut suffire.
+5. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-Le notebook 08 (évaluation) : ML seul, LLM seul et ISOCRATES, avec les comparaisons demandées par la professeure. L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.
+Écrire le rapport et la présentation avec le tableau final et les 4 figures du notebook 08. L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.

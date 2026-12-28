@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-28",
+  "ecrit": "Avant tout appel au LLM de l'étape 21. Une seule version des consignes, une seule mesure, aucun réglage après.",
+  "donnees": {
+    "groupe_1": "Les 47 incidents de val de l'étape 20. Ils ont servi à trouver les défauts : leur résultat est optimiste.",
+    "groupe_2": "20 incidents de val sans attaque, jamais donnés à un agent, tirés au hasard (graine 21). Liste : eval/incidents_val_nouveaux.json.",
+    "interdit": "Rien sur test_connu ni test_inconnu, aucun choix tiré du notebook 07d."
+  },
+  "comparaison": "« Avant » = agent Réponse v1, « après » = v2, avec la même enquête et la même technique (relues dans le cache).",
+  "definitions": {
+    "freine": "Action qui agit tout de suite sur l'attaque en cours : tactiques D3FEND Isolate et Evict, mitigations M1037, M1036, M1031, M1035, M1030, M1042.",
+    "observe": "Défense D3FEND de la tactique Detect.",
+    "non permise si incertain": "Tout ce qui n'est ni une vérification ni une défense qui observe."
+  },
+  "garanti_par_le_code": [
+    "A : 0 action non permise sur un incident « incertain », et au moins une vérification.",
+    "B : au moins une action qui freine quand la décision est « attaque », si la liste officielle en contient une. Exception : panne de l'agent Réponse, où seules des vérifications générales sont données.",
+    "C : la vérification du RF est présente chaque fois que le RF nomme une attaque et que la décision n'est pas « fausse_alerte », et absente sinon.",
+    "0 ID hors liste dans le rapport final."
+  ],
+  "criteres_mesures_sur_le_llm": {
+    "corrections_du_code": "Le code corrige au plus 20 % des incidents « attaque » ou « incertain » (LLM qui suit la consigne presque toujours).",
+    "chiffres_non_verifies": "Pas plus de rapports concernés avec v2 qu'avec v1.",
+    "cout": "Au plus 0,25 $ pour l'étape, et au plus 0,005 $ en moyenne pour un incident complet, Enquêteur compris.",
+    "pannes_simulees": "L'incident arrive à l'analyste dans tous les cas."
+  },
+  "prevu_avant_la_mesure": [
+    "Groupe 1 : le nombre d'attaques avec une action qui freine doit BAISSER de 5 à 3 sur 7. ftp_patator et ssh_patator sont « incertain » : la règle A leur retire le verrouillage de compte.",
+    "dos_goldeneye est « incertain », pas « attaque » : la règle B ne s'y applique pas, donc il n'aura toujours pas d'action qui freine.",
+    "Les 3 incidents classés « attaque » avaient déjà une action qui freine avec v1 : la règle B ne peut rien améliorer sur le groupe 1.",
+    "Une fausse alerte classée « attaque » (incident_45) aura toujours une action qui freine : la règle B l'impose. L'erreur vient de l'Enquêteur, qui est gelé."
+  ],
+  "exemples_choisis_avant": {
+    "incident_42": "heartbleed",
+    "incident_02": "fausse alerte « incertain », pour laquelle v1 proposait de filtrer",
+    "incident_35": "dos_hulk, décision « attaque »"
+  }
+}

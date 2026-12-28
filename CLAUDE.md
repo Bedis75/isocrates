@@ -131,6 +131,7 @@ Notebooks prévus :
 - `07c_enqueteur_v4.ipynb` : dernière version de l'Enquêteur, mesure sur val
 - `07d_test_final_enqueteur.ipynb` : test final de l'Enquêteur sur 50 incidents de test_inconnu (mesure faite, à ne pas refaire)
 - `07e_graphe_complet.ipynb` : les 4 agents reliés, mesure sur val
+- `07f_reponse_v2.ipynb` : agent Réponse v2 (trois règles dans le code), avant / après sur val
 - `08_evaluation.ipynb` : 3 configurations (ML seul, LLM seul, ISOCRATES) + comparaisons
 
 ## 7. Environnement
@@ -202,9 +203,11 @@ Fait :
 - [x] Commit de l'étape 19 (ab42ff6)
 - [x] Agents ATT&CK, Réponse, Rapport et graphe complet (`soc_graph.py`, `run_soc(incident_id)`), notebook `07e_graphe_complet.ipynb`, mesure sur val : 6 techniques justes sur 7 avec l'étiquette du RF, **3 sur 7 sans elle** ; technique nommée à tort sur **7 fausses alertes sur 12** ; 0 ID inventé ; 18 pannes simulées sur 18 arrivent à l'analyste. T1046 : le rapport dit que D3FEND n'a rien
 - Pour 07d, comparer au ML complet (50 incidents à lire, 0 attaque perdue ; 33 avec le budget de l'étape 11), pas seulement au « RF seul » : a) 35 à lire, v4 32, 0 perdue (JOURNAL 20.6)
-- [ ] Commit de l'étape 20 par Bedis
-- [ ] Bedis valide `eval/techniques_attendues_val.json`
-- [ ] **Décision ouverte :** interdire les filtrages quand l'Enquêteur est « incertain » (JOURNAL 20.4)
+- [x] Commit de l'étape 20 (3af5f15)
+- [x] `eval/techniques_attendues_val.json` validé par Bedis
+- [x] Agent Réponse v2 (`response_agent_v2.py`, `run_soc(incident_id, "v2")` ; v1 reste par défaut pour 07e), notebook `07f_reponse_v2.ipynb`. A : « incertain » = vérifications et observation seulement. B : « attaque » = au moins une action qui freine. C : vérification de l'attaque nommée par le RF. Fausses alertes avec filtrage : 7 → 1 sur les 47 déjà vus, mais **3 → 3 sur 20 nouveaux** (l'Enquêteur les classe « attaque »). Attaques avec une action qui freine : **5 → 3 sur 7** (effet de A). A et C sont garanties par le code. **Mesure unique, aucun réglage après**
+- [ ] Commit de l'étape 21 par Bedis
+- [ ] **Décisions ouvertes :** v2 dans Streamlit ? action qui freine « à confirmer avant » ? (JOURNAL 21.4)
 - [ ] Interface Streamlit, puis notebook 08
 
 ## 10. Références clés

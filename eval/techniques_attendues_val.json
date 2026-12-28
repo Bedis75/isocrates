@@ -1,5 +1,5 @@
 {
-  "valide_par_bedis": false,
+  "valide_par_bedis": true,
   "date": "2026-12-28",
   "regle": "Écrit avant tout appel au LLM de l'étape 20. Une technique parente (T1110, T1499) est comptée « parente », pas « exacte ».",
   "attaques": {

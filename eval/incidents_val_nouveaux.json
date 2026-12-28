@@ -1,0 +1,87 @@
+{
+  "regle": "Tirés au hasard parmi les incidents de val sans attaque jamais donnés à un agent. Écrit avant tout appel au LLM.",
+  "graine": 21,
+  "population": 137,
+  "incidents": [
+    {
+      "id": "incident_101",
+      "numero_dans_val": 74
+    },
+    {
+      "id": "incident_102",
+      "numero_dans_val": 150
+    },
+    {
+      "id": "incident_103",
+      "numero_dans_val": 109
+    },
+    {
+      "id": "incident_104",
+      "numero_dans_val": 174
+    },
+    {
+      "id": "incident_105",
+      "numero_dans_val": 90
+    },
+    {
+      "id": "incident_106",
+      "numero_dans_val": 173
+    },
+    {
+      "id": "incident_107",
+      "numero_dans_val": 187
+    },
+    {
+      "id": "incident_108",
+      "numero_dans_val": 80
+    },
+    {
+      "id": "incident_109",
+      "numero_dans_val": 183
+    },
+    {
+      "id": "incident_110",
+      "numero_dans_val": 193
+    },
+    {
+      "id": "incident_111",
+      "numero_dans_val": 95
+    },
+    {
+      "id": "incident_112",
+      "numero_dans_val": 0
+    },
+    {
+      "id": "incident_113",
+      "numero_dans_val": 9
+    },
+    {
+      "id": "incident_114",
+      "numero_dans_val": 135
+    },
+    {
+      "id": "incident_115",
+      "numero_dans_val": 152
+    },
+    {
+      "id": "incident_116",
+      "numero_dans_val": 38
+    },
+    {
+      "id": "incident_117",
+      "numero_dans_val": 65
+    },
+    {
+      "id": "incident_118",
+      "numero_dans_val": 94
+    },
+    {
+      "id": "incident_119",
+      "numero_dans_val": 21
+    },
+    {
+      "id": "incident_120",
+      "numero_dans_val": 156
+    }
+  ]
+}

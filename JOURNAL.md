@@ -1282,11 +1282,74 @@ Ces corrections viennent en partie d'erreurs vues sur le test : les mesurer dema
 
 ---
 
+## Étape 21 · 28 décembre 2026 · Notebook 07f : trois corrections de l'agent Réponse
+
+### 21.1 Ce qui a été fait
+
+- **Techniques attendues validées par Bedis :** `"valide_par_bedis": true` dans `eval/techniques_attendues_val.json`, rien d'autre n'est changé.
+- **Créés :** `src/isocrates/agents/response_agent_v2.py` (les trois règles), `notebooks/07f_reponse_v2.ipynb`, `eval/regles_reponse_v2.json` (règles et critères, écrits avant tout appel), `eval/incidents_val_nouveaux.json` (20 incidents, écrits avant tout appel), `reports/07f_exemples_rapports.md` (3 rapports, IP masquées).
+- **Modifié :** `soc_graph.py`. `run_soc(incident_id, "v2")` choisit la nouvelle version ; sans rien préciser, c'est toujours l'ancienne. Le notebook 07e a été rejoué dans un dossier temporaire : mêmes résultats (seuls la ligne « Validé par Bedis » et les totaux de dépense changent).
+- **Inchangés :** l'Enquêteur v4, la version a), leurs consignes, leurs outils, la méthode C.
+- **Seulement sur val.** Aucun choix tiré de 07d. Une seule version des consignes, une seule mesure, aucun réglage après.
+
+### 21.2 Les trois règles, écrites dans le code
+
+- **A. Enquêteur « incertain » :** seulement des vérifications et des actions qui observent. Le code retire le reste, même un « bloquer » caché dans une phrase.
+- **B. Enquêteur « attaque », technique connue :** au moins une action qui freine. Si le LLM n'en choisit pas, le code en ajoute une et le dit. Si la liste officielle n'en a pas, le rapport le dit.
+- **C. Le RF nomme une attaque :** une vérification écrite à l'avance teste cette attaque (heartbleed : la version d'OpenSSL). Elle s'ajoute aux 3 actions et reste une « piste du RF, non confirmée ».
+
+**Comment savoir si une action observe ou freine ?** D3FEND range chaque défense dans une « tactique », déjà présente dans `data/rag/liens_d3fend.json` : rien à télécharger.
+- *Observe :* tactique Detect.
+- *Freine :* tactiques Isolate (filtrer, séparer) et Evict (couper un accès), et 6 mitigations ATT&CK choisies à la main (M1037, M1036, M1031, M1035, M1030, M1042), car ATT&CK ne leur donne pas de tactique.
+- *Ni l'un ni l'autre :* double authentification, mots de passe plus forts, mises à jour. Elles protègent pour la prochaine fois, mais ne ralentissent pas l'attaque en cours.
+
+### 21.3 Résultats
+
+| | 47 déjà vus : avant | après | 20 nouveaux : avant | après |
+|---|---:|---:|---:|---:|
+| Fausses alertes avec un filtrage ou un blocage proposé | 7 | **1** | 3 | **3** |
+| Nombre de ces filtrages ou blocages | 13 | 2 | 6 | 5 |
+| Attaques avec une action qui freine | 5 sur 7 | **3 sur 7** | pas d'attaque | pas d'attaque |
+| Vérification du RF quand il nomme une attaque | 0 sur 7 | 7 sur 7 | aucun cas | aucun cas |
+| ID hors liste | 0 | 0 | 0 | 0 |
+| Rapports avec un chiffre non vérifié | 4 | 5 | 0 | 0 |
+| Coût d'un incident complet, Enquêteur compris | 0,0038 $ | 0,0038 $ | 0,0038 $ | 0,0037 $ |
+| Durée d'un incident complet | 25 s | 26 s | 24 s | 23 s |
+
+- **Les règles A et C sont garanties par le code.** Leurs chiffres vérifient que le code marche. Ils ne prouvent pas que le LLM est meilleur.
+- **Les 47 incidents ont servi à trouver les défauts,** donc leur résultat est optimiste. Les 20 nouveaux n'avaient jamais été donnés à un agent (graine 21, tirés parmi 137).
+- **Le LLM a suivi les consignes :** le code n'a rien eu à corriger sur 23 incidents.
+- **Pannes simulées :** 24 sur 24 arrivent à l'analyste. **Masquage :** 0 fuite dans 558 textes envoyés.
+- **L'Enquêteur v4 sur les 20 nouveaux :** 16 fausses alertes écartées, 1 « incertain », 3 « attaque » à tort. Sur les 40 précédentes : 28, 11 et 1.
+- **Coût de l'étape : 0,0628 $** pour 106 appels (limite : 0,25 $). Total du projet : **0,537 $ sur 10 $**.
+
+### 21.4 Problèmes qui restent
+
+1. **Sur les nouveaux incidents, il n'y a presque pas de progrès.** Les 3 filtrages à tort viennent de fausses alertes que l'Enquêteur classe « attaque ». La règle A ne s'applique qu'à « incertain ».
+2. **La règle B aggrave un cas :** incident_45, une fausse alerte classée « attaque », passe de 1 à 2 actions qui freinent.
+3. **La règle A retire une bonne action à 2 vraies attaques :** ftp_patator et ssh_patator, classées « incertain », perdent le verrouillage de compte. C'était écrit avant la mesure.
+4. **dos_goldeneye n'est pas corrigé :** il est « incertain », donc sans action qui freine.
+5. **Un critère écrit avant est raté :** 5 rapports avec un chiffre non vérifié au lieu de 4. Le chiffre est « 530 », le code FTP d'un échec de connexion : il est juste, mais il ne vient pas des données.
+
+**Corrections possibles, non faites (elles demanderaient une nouvelle mesure) :**
+- Pour 1 et 2 : si la décision est « attaque » et que le RF dit « inconnu », mettre une vérification en premier et marquer l'action qui freine « à confirmer avant ». Les 4 fausses alertes classées « attaque » sont dans ce cas. Ne pas interdire l'action, car une attaque nouvelle a aussi l'étiquette « inconnu ».
+- Pour 3 et 4 : si l'enquête est « incertaine » mais que le RF nomme une attaque, montrer l'action qui freine comme « possible seulement si la vérification confirme ».
+
+### 21.5 Limites
+
+- 7 attaques seulement, déjà vues, et aucune dans le nouveau groupe. 20 incidents, c'est peu.
+- La liste des actions qui freinent est un choix écrit à la main.
+- Le filtre des verbes interdits ne connaît que les verbes de sa liste.
+- Si l'agent Réponse est en panne, la règle B ne s'applique pas : des vérifications générales et la raison de la panne sont données.
+- Val a aussi servi à choisir les seuils du ML : les 20 incidents sont nouveaux pour les agents seulement.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Commit** de l'étape 20 par Bedis (l'étape 19 est committée : ab42ff6).
-2. **Valider les techniques attendues** dans `eval/techniques_attendues_val.json` (par exemple : accepter T1110.003, T1110.004 ou T1499.001 ?).
-3. **Corriger ou non l'agent Réponse** (problèmes 3 et 4 de l'étape 20) avant l'évaluation finale. Conseil : oui, avec une seule nouvelle version mesurée sur val.
+1. **Commit** de l'étape 21 par Bedis (l'étape 20 est committée : 3af5f15).
+2. **Quelle version de l'agent Réponse utiliser dans Streamlit ?** Conseil : v2. Elle ne propose plus de filtrage quand l'enquête est incertaine, et elle ajoute la piste du RF. Son prix : moins d'actions qui freinent sur les vraies attaques « incertain ».
+3. **Ajouter l'action « à confirmer avant » ?** (corrections de 21.4) Elle peut être faite dans l'interface : l'analyste coche la vérification avant de pouvoir valider l'action. Conseil : oui, sans changer les consignes du LLM.
 4. **Combien d'incidents donner aux agents ?** (décision ouverte depuis l'étape 11) Le budget de l'étape 11 seul laisse 33 incidents sur 50 à lire, et 27 avec v4 en plus.
 5. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 

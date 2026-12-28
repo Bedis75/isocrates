@@ -907,13 +907,64 @@ Le dépôt B2 est cité dans `references.bib` (clé `multiagentrag`) et dans le 
 
 ---
 
+## Étape 15 · 28 décembre 2026 · Début du notebook 07 : choix de la méthode de l'agent ATT&CK
+
+### 15.1 Ce qui a été fait
+
+- **Questions de test validées par Bedis** (T05 accepte aussi T1110.004, T13 dit « FTP » au lieu de « port 21 », T16 accepte aussi T1078) et figées dans le commit `841f6a2`. T17 n'accepte que T1095.
+- **Installé :** anthropic 2.25.0. numpy, scikit-learn et torch n'ont pas changé.
+- **Créés dans `src/isocrates/agents/` :** `config.py` (modèle, prix, budget), `llm.py` (appels, cache, suivi du budget), `attack_choice.py` (méthodes A, B, C et jugement des réponses).
+- **Créés :** `notebooks/07_agents.ipynb` et `eval/depenses_llm.json` (total dépensé, mis à jour après chaque appel).
+- **Modifiés :** `retriever.py` (fonction `search_without_rerank`), `knowledge.py` et `rag/config.py` (liens D3FEND).
+- **Clé API :** lue dans `.env` par python-dotenv, jamais affichée ni enregistrée. `.env` et `cache/` sont ignorés par Git.
+- **Liens D3FEND :** 349 techniques sur 706 ont au moins une défense liée. T1046 (portscan) n'en a aucune. Contrôle : mêmes défenses que le site officiel pour T1046, T1110, T1498 et T1499.
+
+### 15.2 Déroulement
+
+1. Règle de choix écrite dans le notebook.
+2. Réglage sur les 7 questions Techniques du notebook 06 : 7 sur 7 pour A, B et C dès la première version des consignes, donc aucun ajustement.
+3. Consignes et code d'analyse figés dans le commit `ba36912`, puis **une seule mesure** sur les 20 questions.
+
+### 15.3 Résultats
+
+| | A : LLM seul | B : hybride + rerank, 5 fiches | C : reformulation, 20 fiches |
+|---|---:|---:|---:|
+| **Bonnes réponses** | **20 sur 20** | **20 sur 20** | **20 sur 20** |
+| Erreurs | 0 | 0 | 0 |
+| « Incertain » à tort | 0 | 0 | 0 |
+| Avec technique (16) | 16 | 16 | 16 |
+| Cas « incertain » (4) | 4 | 4 | 4 |
+| Exactes / parente seulement | 19 / 1 | 19 / 1 | 20 / 0 |
+| ID inventés | 0 | 0 | 0 |
+| Bonne fiche donnée au LLM (sur 16) | sans objet | 9 | **16** |
+| Réponses hors des fiches données (sur 16) | sans objet | 8 | **0** |
+| Tokens entrée / sortie | 8 441 / 3 382 | 34 856 / 3 719 | 54 205 / 4 690 |
+| Coût | 0,0025 $ | 0,0054 $ | 0,0078 $ |
+| Durée par question | 1,3 s | 1,4 s | 2,3 s |
+
+Aucune question ratée. Total dépensé pour le projet : **0,021 $ sur 10 $**.
+
+### 15.4 Ce qu'il faut retenir
+
+1. **Le test est trop facile : il ne départage pas les méthodes.** Il ne prouve pas que le RAG améliore les réponses.
+2. **C est retenue par la règle d'égalité,** parce que ses réponses sont vérifiables : la bonne fiche est toujours donnée au LLM, et sa réponse est toujours parmi ces fiches.
+3. **La recherche de C dépend du savoir du LLM,** qui reformule avec le bon vocabulaire. Dans 6 cas sur 16, il écrit même le nom exact d'une technique attendue.
+4. Un contrôle séparé confirme que les réponses attendues n'ont pas été envoyées au LLM.
+
+### 15.5 Limites
+
+- 20 questions seulement : un petit écart ne prouve rien.
+- Questions écrites par un modèle Claude et réponses d'un modèle Claude : cela peut avantager A.
+- Les questions sont des descriptions claires, et les cas « incertain » contiennent souvent un indice (« No other information »). Les vrais incidents sont des JSON bruts, avec 93 % de fausses alertes parmi ceux à lire.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Valider les 20 questions de test** de `eval/questions_test_agents.json`.
-2. **Télécharger les liens D3FEND** (0,6 Mo) et la bibliothèque `anthropic` (3,8 Mo) ?
-3. **Combien d'incidents donner aux agents ?** Proposition : un échantillon fixé à l'avance, avec tous les incidents avec attaque et une partie tirée au sort des incidents sans attaque, y compris hors budget.
-4. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
+1. **Comparer A et C sur de vrais incidents JSON ?** Ce serait un test plus difficile et plus proche de l'usage. À prévoir dans le notebook 08, avec une règle fixée à l'avance.
+2. **Combien d'incidents donner aux agents ?** Proposition : un échantillon fixé à l'avance, avec tous les incidents avec attaque et une partie tirée au sort des incidents sans attaque, y compris hors budget.
+3. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-Figer les 20 questions dans un commit, régler A, B et C sur les 7 questions Techniques de réglage, puis les mesurer une seule fois sur le test.
+Suite du notebook 07 : les agents (Enquêteur, ATT&CK avec la méthode C, Rapport, Réponse) avec LangGraph. Pas commencé, en attente de l'accord de Bedis.

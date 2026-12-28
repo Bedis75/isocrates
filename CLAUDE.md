@@ -133,7 +133,7 @@ Notebooks prévus :
 
 - Windows + **WSL2 Ubuntu-24.04**, projet dans `~/dev/isocrates`
 - Conda, environnement **`isocrates`**, Python 3.11
-- Installé : pandas, pyarrow, numpy, scikit-learn, shap, matplotlib, seaborn, jupyter, tqdm, python-dotenv, torch 2.15 (version CPU), chromadb, rank-bm25, sentence-transformers
+- Installé : pandas, pyarrow, numpy, scikit-learn, shap, matplotlib, seaborn, jupyter, tqdm, python-dotenv, torch 2.15 (version CPU), chromadb, rank-bm25, sentence-transformers, anthropic
 - RAM : 9,7 Go (+ 8 Go de swap) → charger un jour à la fois si besoin, `float32` pour les caractéristiques (jamais pour `timestamp`)
 - Connexion 4G limitée : prévenir avant tout gros téléchargement
 - `.gitignore` exclut `data/`, `*.csv`, `*.parquet`, modèles, `.env`
@@ -185,8 +185,10 @@ Fait :
 - [ ] **Décision ouverte** (voir JOURNAL, étape 11) : combien d'incidents donner aux agents
 - [x] Notebook `06_rag_attack.ipynb` : base construite (991 fiches, 1 507 passages), modules dans `src/isocrates/rag/` (recherche hybride B2 de https://github.com/Bedis75/multi-agent-rag). 21 questions validées par Bedis et figées (`eval/questions_rag.json`). Mesure unique, Hit@5 : vecteurs 12 sur 21, hybride + rerank 11, BM25 7. **L'hybride n'est pas le meilleur au total** (7 sur 7 sur les mitigations, 2 sur 7 sur les techniques). Il reste la méthode par défaut : ne rien régler sur ces 21 questions
 - [x] Commit des résultats de l'étape 06 (b40e13b)
-- [ ] Méthode de l'agent ATT&CK (JOURNAL, étape 14) : comparer A (LLM seul), B (hybride + rerank), C (reformulation, sans rerank). Réglage sur les 7 questions Techniques de `questions_rag.json`, test unique sur `eval/questions_test_agents.json` (20 questions, à valider par Bedis)
-- [ ] Notebook `07_agents.ipynb`
+- [x] Méthode de l'agent ATT&CK (début du notebook 07, `src/isocrates/agents/`) : A, B et C ont 20 bonnes réponses sur 20, test trop facile pour les départager. **C retenue** par la règle d'égalité (reformulation, 20 fiches sans rerank : bonne fiche donnée 16 fois sur 16, contre 9 pour B)
+- Budget LLM : 10 $ au total, arrêt à 8 $, accord de Bedis au-dessus de 0,50 $ par lancement. Modèle `claude-haiku-5-5` uniquement. Total dans `eval/depenses_llm.json`
+- [ ] Commit des résultats de l'étape 07
+- [ ] Suite du notebook `07_agents.ipynb` : les 4 agents LangGraph
 
 ## 10. Références clés
 

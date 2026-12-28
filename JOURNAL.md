@@ -889,12 +889,31 @@ Le dépôt B2 est cité dans `references.bib` (clé `multiagentrag`) et dans le 
 
 ---
 
+## Étape 14 · 28 décembre 2026 · Préparation du choix de la méthode de l'agent ATT&CK
+
+**Aucune recherche ni aucun appel à l'API n'a été fait sur les nouvelles questions.** Les résultats de l'étape 13 ne changent pas.
+
+- **Jeux de questions :** les 21 questions de `eval/questions_rag.json` deviennent le jeu de **réglage**. `eval/questions_test_agents.json` contient 20 nouvelles questions de **test**, Techniques seulement, dont 4 où la réponse attendue est « incertain ». Elles attendent la validation de Bedis.
+- **Origine :** rédigées par Claude à partir des fiches officielles, sans utiliser le moteur de recherche. Aucune ne partage plus d'un mot avec un titre attendu.
+- **Git :** `.env` était déjà ignoré ; `cache/` ne l'était pas et a été ajouté à `.gitignore`.
+- **Liens D3FEND → ATT&CK :** un fichier officiel existe pour la version 1.6.0 (0,6 Mo à télécharger, 14,8 Mo sur le disque). Pas encore téléchargé. Un essai sur 9 techniques montre deux limites : T1046 n'a aucun lien, et T1498 et T1499 ont exactement les 11 mêmes défenses. Ces liens sont déduits des objets communs (par exemple « mot de passe »), donc moins précis que les mitigations officielles.
+
+**Méthodes à comparer (choix de Bedis), modèle claude-haiku-5-5 :**
+- A : LLM seul, sans RAG ;
+- B : hybride + rerank, 5 fiches, puis choix du LLM ;
+- C : reformulation par le LLM, fusion BM25 + vecteurs sans rerank, 20 fiches (nom et courte description), puis choix du LLM.
+
+**Règle de choix, fixée avant la mesure :** on garde la méthode qui a le plus de bonnes réponses sur les 20 questions de test. Si l'écart est de 2 questions ou moins, c'est une égalité et on garde C, car ses réponses s'appuient sur des fiches vérifiables. « Incertain » est compté à part ; c'est une bonne réponse seulement quand c'est la réponse attendue. Une seule mesure sur le test.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Comment aider l'agent ATT&CK à trouver la technique ?** Proposition : le laisser reformuler sa question en vocabulaire de sécurité (par exemple « network service scanning ») et relancer la recherche. À évaluer sur de **nouvelles** questions, pas sur ces 21.
-2. **Combien d'incidents donner aux agents ?** Proposition : un échantillon fixé à l'avance, avec tous les incidents avec attaque et une partie tirée au sort des incidents sans attaque, y compris hors budget.
-3. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
+1. **Valider les 20 questions de test** de `eval/questions_test_agents.json`.
+2. **Télécharger les liens D3FEND** (0,6 Mo) et la bibliothèque `anthropic` (3,8 Mo) ?
+3. **Combien d'incidents donner aux agents ?** Proposition : un échantillon fixé à l'avance, avec tous les incidents avec attaque et une partie tirée au sort des incidents sans attaque, y compris hors budget.
+4. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-`notebooks/07_agents.ipynb` : graphe LangGraph des 4 agents. À décider avant : quel LLM (API ou modèle local), son coût, et le téléchargement éventuel.
+Figer les 20 questions dans un commit, régler A, B et C sur les 7 questions Techniques de réglage, puis les mesurer une seule fois sur le test.

@@ -13,3 +13,4 @@ models/
 chroma_db/
 .vscode/
 rapport
+cache/

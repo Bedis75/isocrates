@@ -184,7 +184,8 @@ Fait :
 - [x] Commit « Étape 05 » (615ef8b)
 - [ ] **Décision ouverte** (voir JOURNAL, étape 11) : combien d'incidents donner aux agents
 - [x] Notebook `06_rag_attack.ipynb` : base construite (991 fiches, 1 507 passages), modules dans `src/isocrates/rag/` (recherche hybride B2 de https://github.com/Bedis75/multi-agent-rag). 21 questions validées par Bedis et figées (`eval/questions_rag.json`). Mesure unique, Hit@5 : vecteurs 12 sur 21, hybride + rerank 11, BM25 7. **L'hybride n'est pas le meilleur au total** (7 sur 7 sur les mitigations, 2 sur 7 sur les techniques). Il reste la méthode par défaut : ne rien régler sur ces 21 questions
-- [ ] Commit des résultats de l'étape 06
+- [x] Commit des résultats de l'étape 06 (b40e13b)
+- [ ] Méthode de l'agent ATT&CK (JOURNAL, étape 14) : comparer A (LLM seul), B (hybride + rerank), C (reformulation, sans rerank). Réglage sur les 7 questions Techniques de `questions_rag.json`, test unique sur `eval/questions_test_agents.json` (20 questions, à valider par Bedis)
 - [ ] Notebook `07_agents.ipynb`
 
 ## 10. Références clés

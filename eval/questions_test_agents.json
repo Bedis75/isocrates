@@ -1,0 +1,221 @@
+{
+  "valide_par_bedis": true,
+  "date_validation": "2026-12-28",
+  "regle": "Fichier figé avant tout appel au LLM : plus aucun changement de question ou de réponse.",
+  "questions": [
+    {
+      "id": "T01",
+      "question": "In 40 seconds, one internal workstation sent one echo request to each of the 254 addresses of its subnet. 31 addresses replied. Nothing else was sent.",
+      "traduction": "En 40 secondes, un poste interne a envoyé une requête d'écho (ping) à chacune des 254 adresses de son sous-réseau. 31 ont répondu. Rien d'autre n'a été envoyé.",
+      "attendu": [
+        "T1018"
+      ],
+      "raison": "Il cherche quelles machines existent, pas leurs services.",
+      "discutable": ""
+    },
+    {
+      "id": "T02",
+      "question": "One internal workstation opened a single connection to port 445 on 240 different machines in two minutes. 221 were reset and no data was exchanged.",
+      "traduction": "Un poste interne a ouvert une seule connexion vers le port 445 de 240 machines en deux minutes. 221 ont été refusées, aucune donnée échangée.",
+      "attendu": [
+        "T1046"
+      ],
+      "raison": "Il cherche quelles machines offrent un service précis.",
+      "discutable": "T1018 (recherche de machines) est défendable."
+    },
+    {
+      "id": "T03",
+      "question": "An outside address sent 12,000 web requests to our public site in five minutes, each for a different path. 98% got a 'not found' reply. No form was submitted.",
+      "traduction": "Une adresse extérieure a envoyé 12 000 requêtes web à notre site public en cinq minutes, chacune vers un chemin différent. 98 % ont reçu « introuvable ». Aucun formulaire envoyé.",
+      "attendu": [
+        "T1595.003",
+        "T1595"
+      ],
+      "raison": "Recherche de pages cachées à partir d'une liste de noms.",
+      "discutable": ""
+    },
+    {
+      "id": "T04",
+      "question": "Six connections from one workstation to one outside address on port 443, about 8 seconds each, 20 KB in total. The anomaly score is slightly above the threshold. No other information.",
+      "traduction": "Six connexions d'un poste vers une adresse extérieure, port 443, environ 8 secondes chacune, 20 Ko en tout. Le score d'anomalie dépasse un peu le seuil. Aucune autre information.",
+      "attendu": [
+        "incertain"
+      ],
+      "raison": "Rien ne distingue ce trafic d'une navigation web normale.",
+      "discutable": ""
+    },
+    {
+      "id": "T05",
+      "question": "In three hours, one outside address tried 240 different user names on our remote access gateway, port 3389. Each name was tried only once or twice, and every attempt failed.",
+      "traduction": "En trois heures, une adresse extérieure a essayé 240 noms d'utilisateur sur notre passerelle d'accès distant, port 3389. Chaque nom une ou deux fois seulement, toujours en échec.",
+      "attendu": [
+        "T1110.003",
+        "T1110",
+        "T1110.004"
+      ],
+      "raison": "Peu d'essais par compte, beaucoup de comptes : évite le verrouillage.",
+      "discutable": "T1110.004 donne presque la même trace réseau : accepté par Bedis."
+    },
+    {
+      "id": "T06",
+      "question": "Our server receives 9 Gbit/s of UDP packets from 3,000 addresses. All of them use source port 123 and are large replies, but our server never sent any request to them.",
+      "traduction": "Notre serveur reçoit 9 Gbit/s de paquets UDP de 3 000 adresses. Tous ont le port source 123 et sont de grosses réponses, alors que notre serveur n'a rien demandé.",
+      "attendu": [
+        "T1498.002",
+        "T1498"
+      ],
+      "raison": "Des serveurs tiers renvoient des réponses vers la victime.",
+      "discutable": ""
+    },
+    {
+      "id": "T07",
+      "question": "A server receives 180,000 TCP opening packets per minute on port 443. The handshake is never completed and its connection table is full, while the link is used at only 4%.",
+      "traduction": "Un serveur reçoit 180 000 demandes d'ouverture TCP par minute sur le port 443. L'échange n'est jamais terminé et sa table de connexions est pleine, alors que le lien n'est utilisé qu'à 4 %.",
+      "attendu": [
+        "T1499.001",
+        "T1499"
+      ],
+      "raison": "Ce sont les limites du système qui sont atteintes, pas la bande passante.",
+      "discutable": "T1498.001 est parfois cité pour ce type d'inondation."
+    },
+    {
+      "id": "T08",
+      "question": "About 300 clients keep asking for the same report page of our web site. Each request is small but takes 20 seconds of processor time. The site no longer answers, and bandwidth is normal.",
+      "traduction": "Environ 300 clients redemandent la même page de rapport de notre site. Chaque requête est petite mais prend 20 secondes de processeur. Le site ne répond plus, la bande passante est normale.",
+      "attendu": [
+        "T1499.003",
+        "T1499"
+      ],
+      "raison": "Une fonction coûteuse de l'application est appelée en boucle.",
+      "discutable": ""
+    },
+    {
+      "id": "T09",
+      "question": "Three failed SSH logins, then a successful one, within 25 seconds, from the workstation the administrator uses every day, at 09:02.",
+      "traduction": "Trois échecs de connexion SSH puis une réussite en 25 secondes, depuis le poste utilisé chaque jour par l'administrateur, à 09 h 02.",
+      "attendu": [
+        "incertain"
+      ],
+      "raison": "Peut être une simple faute de frappe.",
+      "discutable": "Un analyste prudent pourrait penser à T1110."
+    },
+    {
+      "id": "T10",
+      "question": "In one hour a workstation sent 14,000 lookups over UDP port 53, all for long random-looking names under the same parent name. The text replies vary in size, as in a two-way conversation.",
+      "traduction": "En une heure, un poste a envoyé 14 000 requêtes sur le port UDP 53, toutes pour de longs noms d'apparence aléatoire sous le même nom parent. Les réponses texte varient en taille, comme dans un dialogue.",
+      "attendu": [
+        "T1071.004",
+        "T1071",
+        "T1572"
+      ],
+      "raison": "Dialogue caché dans des requêtes de noms ; T1572 décrit aussi ce tunnel.",
+      "discutable": "Trois réponses acceptées. T1048.003 (vol de données) serait possible si le volume sortant dominait."
+    },
+    {
+      "id": "T11",
+      "question": "In ten minutes a workstation looked up 900 different random-looking names with no common parent. Almost none exist. It then connected to the only one that resolved.",
+      "traduction": "En dix minutes, un poste a demandé 900 noms différents d'apparence aléatoire, sans parent commun. Presque aucun n'existe. Il s'est ensuite connecté au seul qui répondait.",
+      "attendu": [
+        "T1568.002",
+        "T1568"
+      ],
+      "raison": "Noms calculés par le logiciel malveillant pour retrouver son serveur.",
+      "discutable": ""
+    },
+    {
+      "id": "T12",
+      "question": "Every 60 seconds, day and night, a workstation opens a TLS session to the same outside address on TCP port 53. Each exchange is about 2 KB.",
+      "traduction": "Toutes les 60 secondes, jour et nuit, un poste ouvre une session TLS vers la même adresse extérieure sur le port TCP 53. Chaque échange fait environ 2 Ko.",
+      "attendu": [
+        "T1571"
+      ],
+      "raison": "Le protocole ne correspond pas au port habituel.",
+      "discutable": "T1573 (canal chiffré) est défendable. Du DNS chiffré mal configuré est aussi possible."
+    },
+    {
+      "id": "T13",
+      "question": "At 02:10 a file server sent 18 GB to an unknown outside address over FTP in 50 minutes and received almost nothing. It had never contacted this address.",
+      "traduction": "À 02 h 10, un serveur de fichiers a envoyé 18 Go à une adresse extérieure inconnue en FTP en 50 minutes, et n'a presque rien reçu. Il n'avait jamais contacté cette adresse.",
+      "attendu": [
+        "T1048.003",
+        "T1048"
+      ],
+      "raison": "Sortie de données par un protocole non chiffré.",
+      "discutable": ""
+    },
+    {
+      "id": "T14",
+      "question": "Between 01:00 and 01:50, twelve internal machines sent 40 GB in total to one internal server over port 445. We do not know what this server is for, or whether this happens every night.",
+      "traduction": "Entre 01 h 00 et 01 h 50, douze machines internes ont envoyé 40 Go en tout à un serveur interne par le port 445. On ne sait pas à quoi sert ce serveur, ni si cela arrive chaque nuit.",
+      "attendu": [
+        "incertain"
+      ],
+      "raison": "Peut être une sauvegarde.",
+      "discutable": "T1074 (regroupement de données avant vol) est possible, mais rien ne le prouve."
+    },
+    {
+      "id": "T15",
+      "question": "A workstation made 400 connections to one outside address in a day. Each one sent exactly 5 MB and then closed, just under our alert level of 6 MB.",
+      "traduction": "Un poste a fait 400 connexions vers une adresse extérieure en un jour. Chacune a envoyé exactement 5 Mo puis s'est fermée, juste sous notre seuil d'alerte de 6 Mo.",
+      "attendu": [
+        "T1030"
+      ],
+      "raison": "Envoi par morceaux pour rester sous le seuil.",
+      "discutable": ""
+    },
+    {
+      "id": "T16",
+      "question": "With one user account, a workstation opened long sessions on port 3389 to nine internal servers within an hour. All logins succeeded. This account normally uses only one machine.",
+      "traduction": "Avec un seul compte, un poste a ouvert de longues sessions sur le port 3389 de neuf serveurs internes en une heure. Toutes les connexions ont réussi. Ce compte n'utilise d'habitude qu'une machine.",
+      "attendu": [
+        "T1021.001",
+        "T1021",
+        "T1078"
+      ],
+      "raison": "Déplacement de machine en machine avec un compte valide.",
+      "discutable": "T1078 (comptes valides) décrit aussi ce cas : accepté par Bedis."
+    },
+    {
+      "id": "T17",
+      "question": "All day, a server exchanges echo packets with one outside address every 5 seconds. Each carries about 1,200 bytes, and the content changes every time.",
+      "traduction": "Toute la journée, un serveur échange des paquets d'écho (ping) avec une adresse extérieure toutes les 5 secondes. Chacun porte environ 1 200 octets et le contenu change à chaque fois.",
+      "attendu": [
+        "T1095"
+      ],
+      "raison": "Dialogue caché dans un protocole qui n'est pas applicatif.",
+      "discutable": "T1572 (tunnel) est défendable."
+    },
+    {
+      "id": "T18",
+      "question": "One workstation sends about 50 unrequested ARP replies per minute claiming to own the router's address. Since then, the traffic of twelve other workstations passes through it.",
+      "traduction": "Un poste envoie environ 50 réponses ARP non demandées par minute, en prétendant avoir l'adresse du routeur. Depuis, le trafic de douze autres postes passe par lui.",
+      "attendu": [
+        "T1557.002",
+        "T1557"
+      ],
+      "raison": "Il se place entre les postes et le routeur.",
+      "discutable": ""
+    },
+    {
+      "id": "T19",
+      "question": "One host made 35 connections to an internal web server on port 443 in one minute. All were completed, with normal sizes. We have no history for this host.",
+      "traduction": "Une machine a fait 35 connexions vers un serveur web interne, port 443, en une minute. Toutes ont abouti, avec des tailles normales. On n'a aucun historique pour cette machine.",
+      "attendu": [
+        "incertain"
+      ],
+      "raison": "Une page web ou un outil de supervision peut suffire.",
+      "discutable": ""
+    },
+    {
+      "id": "T20",
+      "question": "A server keeps one connection open to an outside address on port 3333 around the clock and exchanges a few hundred bytes every 30 seconds. Its processor has been at 100% since that connection began.",
+      "traduction": "Un serveur garde jour et nuit une connexion vers une adresse extérieure, port 3333, et échange quelques centaines d'octets toutes les 30 secondes. Son processeur est à 100 % depuis le début de cette connexion.",
+      "attendu": [
+        "T1496.001",
+        "T1496"
+      ],
+      "raison": "Trace typique d'un minage de cryptomonnaie.",
+      "discutable": "Il faut connaître l'usage courant du port 3333 pour conclure."
+    }
+  ]
+}

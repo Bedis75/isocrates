@@ -1345,14 +1345,94 @@ Ces corrections viennent en partie d'erreurs vues sur le test : les mesurer dema
 
 ---
 
+## Étape 22 · 28 décembre 2026 · L'interface de l'analyste (Streamlit)
+
+### 22.1 Ce qui a été fait
+
+- **Décisions de Bedis :** agent Réponse v2 dans l'interface, et « à confirmer avant » pour toute action qui change le système (d'abord limité à celles qui freinent, élargi après relecture, voir 22.6).
+- **Créés :**
+  - `src/isocrates/app/prepare_replay.py` : prépare le fichier lu par l'interface ;
+  - `src/isocrates/app/logic.py` : les règles et le journal des décisions, sans affichage ;
+  - `src/isocrates/app/interface.py` : l'affichage, sans règle ;
+  - `src/isocrates/app/.streamlit/config.toml` : seulement sur cet ordinateur (127.0.0.1), port 8501, pas de statistiques envoyées ;
+  - `tests/test_verbes.py` et `tests/test_interface.py`.
+- **Modifiés :** `response_agent_v2.py` (liste de mots seulement), `README.md`, `CLAUDE.md`.
+- **Inchangés :** l'Enquêteur v4, la version a), la méthode C, toutes les consignes du LLM.
+- **Pas de notebook** pour cette étape : c'est un programme, pas une mesure. Les tests en tiennent lieu.
+- **Coût : 0 $.** Total du projet : 0,536896 $, 895 appels, avant comme après.
+
+### 22.2 Le filtre des verbes interdits
+
+- Il refuse maintenant aussi « blocage », « on bloque », « filtrage », « isolement », « en quarantaine »... Il accepte « exfiltration » et « échecs isolés ».
+- **Résultats de 07f inchangés :** 0 changement sur les 49 vérifications et observations du cache. Le notebook 07f, rejoué dans une copie temporaire, donne exactement les mêmes sorties. Pour 07e, seuls changent « Validé par Bedis » et les totaux de dépense, comme à l'étape 21.
+- **Deux garanties différentes, à ne pas confondre :**
+  - **les identifiants** des actions (M1037, D3-NTF...) sont garantis par le code : un ID hors de la liste officielle est toujours retiré ;
+  - **les phrases** sont contrôlées avec une liste de mots. Une demande tournée autrement peut passer (« empêche machine_A de communiquer »).
+
+### 22.3 Comment ça marche
+
+1. `prepare_replay.py` rejoue les 47 + 20 incidents de val avec le cache et écrit `data/app/rejeu.json`. Un appel absent du cache serait bloqué, et le script s'arrêterait.
+2. L'interface lit seulement ce fichier. Elle n'appelle jamais le LLM : ni clé ni internet.
+3. **Le rang de priorité** (`rang_combine`) n'avait pas été enregistré pour val. Il est recalculé avec le code existant sur les 197 incidents de val. Contrôle : les 7 attaques ont les mêmes rangs qu'au notebook 05b (1, 3, 4, 22, 49, 59, 75).
+4. **La vraie étiquette** n'est ni dans ce fichier, ni à l'écran.
+   - **Numéros neutres :** l'écran montre `cas_01` à `cas_67`, dans l'ordre d'arrivée. L'identifiant d'origine (`incident_35`) reste dans `rejeu.json` et dans le journal des décisions, pour le notebook 08.
+5. **Le code ajoute, sans LLM, au moment de la préparation :**
+   - deux vérifications générales aux 4 incidents « attaque » qui n'en avaient aucune (45, 106, 107, 108) ;
+   - deux vérifications générales aux 44 fausses alertes écartées, avec la mention « ajoutée par le code » ;
+   - une action qui freine, « possible seulement si la vérification confirme », à 3 incidents « incertain » : ftp_patator et ssh_patator (M1036), dos_goldeneye (M1037) ;
+   - rien pour heartbleed, car sa technique est incertaine. L'écran le dit.
+
+### 22.4 La règle « à confirmer avant »
+
+- **Actions concernées (champ `a_confirmer`) :** toutes, sauf les vérifications et les observations. Il y en a 15 dans le rejeu : 14 qui freinent l'attaque, et la double authentification (D3-MFA, incident_45), qui change le système sans freiner. L'écran dit lequel des deux cas s'applique (champ `freine`).
+- **Pour approuver une telle action, il faut deux choses :**
+  1. une vérification **du même incident** marquée « confirme l'attaque » ;
+  2. que l'incident ne soit pas conclu « fausse alerte ».
+- Le contrôle est dans `record_decision`, la fonction qui écrit dans le journal. Le bouton grisé n'est qu'une aide.
+- **Si l'une des deux conditions disparaît après l'approbation,** celle-ci devient **« suspendue »**. Rétablir la condition ne la rend pas : l'analyste doit approuver une deuxième fois.
+- Rejeter une action, ou approuver une observation, reste toujours possible.
+- **Journal** `data/app/decisions.jsonl` : une ligne ajoutée par décision, jamais modifiée. L'état affiché est recalculé en relisant toutes les lignes. Une ligne abîmée est ignorée, comptée et signalée.
+- Si le texte d'une action change dans le rejeu, l'ancienne décision ne s'applique plus à elle.
+
+### 22.5 Tests
+
+- **23 tests sur 23 réussis**, sans LLM, en 8 secondes environ : 3 pour le filtre, 20 pour l'interface.
+- L'appel direct de la fonction est refusé pour les 15 actions à confirmer du rejeu, sans confirmation.
+- Le test des numéros ouvre les 67 pages et y cherche un identifiant d'origine (rapport, liste, historique, noms des boutons). Contrôle : si on retire le remplacement, ce test échoue bien.
+- Les tests écrivent dans un dossier temporaire. Ils vérifient que le vrai journal et les dépenses ne changent pas, et qu'aucune connexion ne part vers l'extérieur.
+- L'interface a été lancée pour de vrai : elle répond sur http://localhost:8501, écoute seulement sur 127.0.0.1, et s'affiche dans un navigateur Windows. Elle a ensuite été arrêtée. Après les corrections de 22.6, elle a été relancée et répond toujours (contrôle par commande, pas dans un navigateur).
+
+### 22.6 Quatre problèmes trouvés à la relecture, et corrigés
+
+| Problème | Correction |
+|---|---|
+| On pouvait conclure « fausse alerte » et approuver quand même un filtrage | Approbation refusée, et approbation déjà donnée suspendue |
+| La double authentification pouvait être approuvée sans confirmation | Toute action qui change le système est à confirmer |
+| Une fausse alerte écartée n'avait aucune vérification : rien pour contrôler l'Enquêteur | Deux vérifications générales, ajoutées par le code |
+| Les numéros 101 à 120, tous sans attaque, donnaient la réponse | Numéros neutres `cas_01` à `cas_67`, aussi dans les textes du LLM qui citaient l'identifiant |
+
+- **Fichiers changés :** `logic.py`, `prepare_replay.py`, `interface.py`, `tests/test_interface.py`. Les agents et les consignes ne changent pas.
+- **Rejeu préparé de nouveau avec le cache (0 $).** Comparé à l'ancien : les rapports et les éléments déjà présents sont identiques. Seuls les ajouts prévus changent.
+
+### 22.7 Limites
+
+1. **N'importe quelle vérification confirmée suffit,** même une vérification générale. Le code ne sait pas si l'analyste l'a vraiment faite.
+2. **Les vérifications des fausses alertes écartées sont générales,** les mêmes pour les 44. Et si l'analyste conclut « attaque », aucune action n'est proposée : les agents ne sont pas relancés.
+3. **Les fausses alertes écartées ne sont pas dans « À lire » :** l'analyste doit aller les ouvrir lui-même.
+4. **Les numéros sont neutres à l'écran seulement.** Une personne qui ouvre `rejeu.json` ou ce journal peut retrouver l'identifiant. Et si la liste des incidents change, les numéros `cas_` changent aussi : pour l'évaluation, utiliser l'identifiant d'origine.
+5. **Un seul analyste :** ni compte, ni mot de passe, ni nom dans le journal. Le programme ne modifie jamais une ligne, mais une personne peut ouvrir le fichier et le changer.
+6. **C'est un rejeu :** 67 incidents choisis, avec toutes les attaques de val. La proportion d'attaques n'est pas celle d'une vraie journée.
+7. **Aucun analyste ne l'a encore essayée :** les tests prouvent que les règles marchent, pas que l'interface aide à mieux décider.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Commit** de l'étape 21 par Bedis (l'étape 20 est committée : 3af5f15).
-2. **Quelle version de l'agent Réponse utiliser dans Streamlit ?** Conseil : v2. Elle ne propose plus de filtrage quand l'enquête est incertaine, et elle ajoute la piste du RF. Son prix : moins d'actions qui freinent sur les vraies attaques « incertain ».
-3. **Ajouter l'action « à confirmer avant » ?** (corrections de 21.4) Elle peut être faite dans l'interface : l'analyste coche la vérification avant de pouvoir valider l'action. Conseil : oui, sans changer les consignes du LLM.
-4. **Combien d'incidents donner aux agents ?** (décision ouverte depuis l'étape 11) Le budget de l'étape 11 seul laisse 33 incidents sur 50 à lire, et 27 avec v4 en plus.
-5. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
+1. **Commit** de l'étape 22 par Bedis (l'étape 21 est committée : 7990ddc).
+2. **Faut-il que la vérification du RF soit celle qui confirme,** quand elle existe ? Conseil : non pour l'instant, une autre preuve peut suffire.
+3. **Combien d'incidents donner aux agents ?** (décision ouverte depuis l'étape 11) Le budget de l'étape 11 seul laisse 33 incidents sur 50 à lire, et 27 avec v4 en plus.
+4. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-L'interface Streamlit, où l'analyste valide ou rejette chaque action, avec un journal de ses décisions. Puis le notebook 08 (évaluation). L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.
+Le notebook 08 (évaluation) : ML seul, LLM seul et ISOCRATES, avec les comparaisons demandées par la professeure. L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.

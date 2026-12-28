@@ -132,13 +132,14 @@ Notebooks prévus :
 - `07d_test_final_enqueteur.ipynb` : test final de l'Enquêteur sur 50 incidents de test_inconnu (mesure faite, à ne pas refaire)
 - `07e_graphe_complet.ipynb` : les 4 agents reliés, mesure sur val
 - `07f_reponse_v2.ipynb` : agent Réponse v2 (trois règles dans le code), avant / après sur val
+- (étape 22 : interface Streamlit, sans notebook ; tests avec `python -m unittest discover -s tests`)
 - `08_evaluation.ipynb` : 3 configurations (ML seul, LLM seul, ISOCRATES) + comparaisons
 
 ## 7. Environnement
 
 - Windows + **WSL2 Ubuntu-24.04**, projet dans `~/dev/isocrates`
 - Conda, environnement **`isocrates`**, Python 3.11
-- Installé : pandas, pyarrow, numpy, scikit-learn, shap, matplotlib, seaborn, jupyter, tqdm, python-dotenv, torch 2.15 (version CPU), chromadb, rank-bm25, sentence-transformers, anthropic, langgraph
+- Installé : pandas, pyarrow, numpy, scikit-learn, shap, matplotlib, seaborn, jupyter, tqdm, python-dotenv, torch 2.15 (version CPU), chromadb, rank-bm25, sentence-transformers, anthropic, langgraph, streamlit 1.69.0
 - RAM : 9,7 Go (+ 8 Go de swap) → charger un jour à la fois si besoin, `float32` pour les caractéristiques (jamais pour `timestamp`)
 - Connexion 4G limitée : prévenir avant tout gros téléchargement
 - `.gitignore` exclut `data/`, `*.csv`, `*.parquet`, modèles, `.env`
@@ -206,9 +207,11 @@ Fait :
 - [x] Commit de l'étape 20 (3af5f15)
 - [x] `eval/techniques_attendues_val.json` validé par Bedis
 - [x] Agent Réponse v2 (`response_agent_v2.py`, `run_soc(incident_id, "v2")` ; v1 reste par défaut pour 07e), notebook `07f_reponse_v2.ipynb`. A : « incertain » = vérifications et observation seulement. B : « attaque » = au moins une action qui freine. C : vérification de l'attaque nommée par le RF. Fausses alertes avec filtrage : 7 → 1 sur les 47 déjà vus, mais **3 → 3 sur 20 nouveaux** (l'Enquêteur les classe « attaque »). Attaques avec une action qui freine : **5 → 3 sur 7** (effet de A). A et C sont garanties par le code. **Mesure unique, aucun réglage après**
-- [ ] Commit de l'étape 21 par Bedis
-- [ ] **Décisions ouvertes :** v2 dans Streamlit ? action qui freine « à confirmer avant » ? (JOURNAL 21.4)
-- [ ] Interface Streamlit, puis notebook 08
+- [x] Commit de l'étape 21 (7990ddc)
+- [x] **Interface Streamlit** (`src/isocrates/app/` : `prepare_replay.py`, `logic.py`, `interface.py`), avec l'agent Réponse v2. Rejeu de 67 incidents de val dans `data/app/rejeu.json` (sans vraie étiquette), décisions dans `data/app/decisions.jsonl` (ajout seulement, **ne jamais l'effacer**). Toute action sauf vérification et observation (`a_confirmer`, D3-MFA compris) demande une vérification « confirme l'attaque » et une conclusion autre que « fausse alerte », sinon elle est refusée ou suspendue : contrôle dans `record_decision` et `compute_state`. Fausses alertes écartées : deux vérifications générales ajoutées par le code. À l'écran, numéros neutres `cas_01` à `cas_67` seulement ; l'identifiant d'origine reste dans `rejeu.json` et le journal (à utiliser pour le notebook 08). 23 tests dans `tests/`, 0 $
+- [x] Filtre des verbes interdits complété (« blocage », « filtrage », « quarantaine »...) : résultats de 07f inchangés
+- [ ] Commit de l'étape 22 par Bedis
+- [ ] Notebook 08 (évaluation)
 
 ## 10. Références clés
 

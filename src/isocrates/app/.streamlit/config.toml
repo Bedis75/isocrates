@@ -1,0 +1,12 @@
+# Réglages de l'interface. Streamlit lit ce fichier car il est à côté de interface.py.
+
+[server]
+address = "127.0.0.1"   # visible seulement depuis cet ordinateur
+port = 8501
+headless = true         # n'ouvre pas le navigateur tout seul
+
+[browser]
+gatherUsageStats = false   # aucune statistique envoyée à Streamlit
+
+[client]
+toolbarMode = "minimal"    # cache le menu de développement

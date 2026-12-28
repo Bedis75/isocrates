@@ -29,6 +29,17 @@ FORBIDDEN_VERBS = ["bloquer", "filtrer", "isoler", "couper", "fermer", "arrêter
                    "modifier", "changer", "installer", "supprimer", "redémarrer", "réinitialiser", "renforcer",
                    "mettre en place", "mettre à jour", "mettre en quarantaine"]
 
+# Les mêmes demandes, écrites autrement (étape 22). Seulement des mots entiers :
+# - « filtrage » est refusé, mais « exfiltration » est accepté ;
+# - « on isole » est refusé, mais « échecs isolés » est accepté : ici « isolés » décrit, il ne demande rien.
+# Le mot « filtre » seul est accepté, car c'est aussi un nom (« lire le filtre du pare-feu »).
+FORBIDDEN_FORMS = ["blocage", "blocages", "bloque", "bloquent", "bloquons", "bloquez", "bloquera", "bloquant",
+                   "filtrage", "filtrages", "on filtre", "filtrons", "filtrez", "filtrera", "filtrant",
+                   "isolement", "isole", "isolent", "isolons", "isolez", "isolera", "isolant",
+                   "quarantaine",
+                   "doit être bloqué", "doit être bloquée", "doit être filtré", "doit être filtrée",
+                   "doit être isolé", "doit être isolée"]
+
 # ---------- Règle B : ce qui freine ----------
 # « Freine » = agit tout de suite sur l'attaque en cours : moins de trafic, moins de tentatives, ou accès coupé.
 # D3FEND : Isolate (filtrer, séparer) et Evict (couper un accès, arrêter un programme).
@@ -111,8 +122,11 @@ def is_observation(action_id, tactics):
 
 
 def forbidden_verb(sentence):
-    """Premier verbe interdit trouvé dans la phrase (vide s'il n'y en a pas)."""
-    for verb in FORBIDDEN_VERBS:
+    """Premier verbe interdit trouvé dans la phrase (vide s'il n'y en a pas).
+
+    Ce contrôle dépend d'une liste de mots : une phrase tournée autrement peut passer.
+    Les identifiants, eux, sont garantis par le code (keep_official)."""
+    for verb in FORBIDDEN_VERBS + FORBIDDEN_FORMS:
         if re.search(r"\b" + verb + r"\b", sentence.lower()):
             return verb
     return ""

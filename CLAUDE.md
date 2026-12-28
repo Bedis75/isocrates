@@ -129,7 +129,7 @@ Notebooks prévus :
 - `07_agents.ipynb` : graphe LangGraph des 4 agents
 - `07b_enqueteur.ipynb` : agent Enquêteur (LangGraph), réglé sur val
 - `07c_enqueteur_v4.ipynb` : dernière version de l'Enquêteur, mesure sur val
-- `07d_test_final_enqueteur.ipynb` : test final de l'Enquêteur sur 50 incidents de test_inconnu (préparé, pas lancé)
+- `07d_test_final_enqueteur.ipynb` : test final de l'Enquêteur sur 50 incidents de test_inconnu (mesure faite, à ne pas refaire)
 - `08_evaluation.ipynb` : 3 configurations (ML seul, LLM seul, ISOCRATES) + comparaisons
 
 ## 7. Environnement
@@ -195,8 +195,10 @@ Fait :
 - [x] Enquêteur **v4 retenu et gelé** (`notebooks/07c_enqueteur_v4.ipynb`, `investigator_v4.py`) : étiquette du RF cachée, 0 attaque perdue contre 1 sans outils, 28 fausses alertes écartées sur 40 contre 26. Pas de v5
 - [x] Commit de l'étape 16 (14dc937)
 - [x] Commit de l'étape 17 (049236a)
-- [x] Test final **préparé, pas lancé** (`notebooks/07d_test_final_enqueteur.ipynb`) : règles écrites, 50 incidents et masquage vérifiés, coût estimé 0,38 $ (cas extrême 0,665 $)
-- [ ] Commit de l'étape 18 par Bedis, puis **son accord** avant la mesure unique (`MESURE_AUTORISEE = True`) : RF seul, a) sans outils, b) v4. **Ne jamais appeler le LLM sur ces incidents avant cet accord**
+- [x] Test final préparé (`notebooks/07d_test_final_enqueteur.ipynb`) : règles écrites, 50 incidents et masquage vérifiés, coût estimé 0,38 $ (cas extrême 0,665 $)
+- [x] Commit de l'étape 18 (15e3121)
+- [x] **Test final fait, une seule fois**, avec l'accord de Bedis (0,1334 $). Étiquette visible, 13 attaques : RF seul en perd 10, a) et v4 aucune ; reconnues 3, 5 et 8. Fausses alertes écartées sur 37 : 37, 15 et 18. **Ne pas refaire la mesure, ne rien régler dessus**
+- [ ] Commit de l'étape 19 par Bedis
 - [ ] Les autres agents (ATT&CK, Rapport, Réponse). Réponse : T1046 n'a aucune défense D3FEND officielle, le dire et donner les mitigations ATT&CK
 
 ## 10. Références clés

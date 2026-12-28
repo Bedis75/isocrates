@@ -1099,12 +1099,114 @@ Total dépensé pour le projet : **0,286 $ sur 10 $**.
 
 ---
 
+## Étape 19 · 28 décembre 2026 · Notebook 07d : test final de l'Enquêteur
+
+### 19.1 Ce qui a été fait
+
+- **Accord de Bedis :** « OK for the final test, max $0.67 », après le commit de la préparation (15e3121).
+- **Une seule mesure,** sans coupure ni erreur, sur 50 incidents de jeudi et vendredi : 13 avec attaque, 37 sans. Le Random Forest (RF) n'a jamais appris ces attaques.
+- **Modifiés :** `notebooks/07d_test_final_enqueteur.ipynb` (exécuté), `eval/depenses_llm.json`. **Inchangés :** v4, a), les consignes, les outils et les règles.
+- `MESURE_AUTORISEE` reste à `True` dans le notebook, car les sorties viennent de cette exécution. La mesure est faite et ne doit pas être refaite.
+
+### 19.2 Explication simple pour la professeure
+
+Le détecteur produit beaucoup d'alertes, presque toutes fausses. On compare trois façons de les trier :
+- **RF seul :** on croit l'étiquette du Random Forest. Si elle dit « inconnu », on écarte l'alerte.
+- **a) LLM sans outils :** le LLM lit un résumé de l'incident et décide.
+- **b) Enquêteur v4 :** le LLM peut aussi demander les flux, ou une comparaison avec le trafic normal, avant de décider.
+
+Le LLM a trois réponses : « attaque », « fausse alerte », ou « incertain », qui envoie l'incident à un humain. L'erreur grave est d'écarter une vraie attaque : on dit qu'elle est **perdue**.
+
+**Résultat :** le RF seul perd 10 attaques sur 13. Le LLM n'en perd aucune, avec ou sans outils. En échange, il laisse à l'humain une grande partie des fausses alertes.
+
+### 19.3 Attaques
+
+« Visible » : le LLM voit l'étiquette du RF (mesure principale). « Cachée » : elle est remplacée par « inconnu » (mesure secondaire).
+
+| Type | Résultat | RF seul | a) visible | b) visible | a) cachée | b) cachée |
+|---|---|---:|---:|---:|---:|---:|
+| **Total (13)** | reconnues | 3 | 5 | 8 | 6 | 8 |
+| | incertaines | 0 | 8 | 5 | 7 | 5 |
+| | **perdues** | **10** | **0** | **0** | **0** | **0** |
+| portscan (5) | reconnues | 0 | 3 | 4 | 4 | 5 |
+| | incertaines | 0 | 2 | 1 | 1 | 0 |
+| | perdues | 5 | 0 | 0 | 0 | 0 |
+| ddos (1) | reconnues | 1 | 1 | 1 | 1 | 0 |
+| | incertaines | 0 | 0 | 0 | 0 | 1 |
+| | perdues | 0 | 0 | 0 | 0 | 0 |
+| bot (5) | reconnues | 0 | 1 | 3 | 1 | 3 |
+| | incertaines | 0 | 4 | 2 | 4 | 2 |
+| | perdues | 5 | 0 | 0 | 0 | 0 |
+| web (2) | reconnues | 2 | 0 | 0 | 0 | 0 |
+| | incertaines | 0 | 2 | 2 | 2 | 2 |
+| | perdues | 0 | 0 | 0 | 0 | 0 |
+
+### 19.4 Fausses alertes
+
+| Groupe | Résultat | RF seul | a) visible | b) visible | a) cachée | b) cachée |
+|---|---|---:|---:|---:|---:|---:|
+| dans le budget (20) | écartées | 20 | 4 | 6 | 4 | 6 |
+| | incertaines | 0 | 13 | 12 | 13 | 12 |
+| | prises pour une attaque | 0 | 3 | 2 | 3 | 2 |
+| hors budget (17) | écartées | 17 | 11 | 12 | 11 | 12 |
+| | incertaines | 0 | 6 | 4 | 6 | 4 |
+| | prises pour une attaque | 0 | 0 | 1 | 0 | 1 |
+
+### 19.5 Refus, contrôles et coût
+
+| | a) visible | b) visible | a) cachée | b) cachée |
+|---|---:|---:|---:|---:|
+| Refus de l'API | 0 | 0 | 0 | 0 |
+| Incidents avec un chiffre non vérifié | 2 | 6 | 2 | 7 |
+| `compare_to_normal` appelé | 0 | 36 | 0 | 35 |
+| `get_flows` appelé | 0 | 26 | 0 | 29 |
+| Outils par incident (moyenne) | 0 | 1,24 | 0 | 1,28 |
+| Coût si la version était lancée seule | 0,031 $ | 0,090 $ | 0,031 $ | 0,092 $ |
+
+**Coût réel : 0,1334 $** pour 180 appels, car le cache évite de payer deux fois une demande identique.
+
+### 19.6 Pourquoi le LLM s'est trompé
+
+Aucune attaque perdue. Voici les fausses alertes prises pour une attaque, les mêmes dans les deux modes :
+
+| Incident | Version | Ce que le LLM a cru voir | Ce qu'on peut en dire |
+|---|---|---|---|
+| incident_15 | a) | balayage : 92 machines et 577 connexions dans la minute la plus chargée, ports 22 et 445 | ce maximum compte tout le trafic de la machine ; l'incident n'a que 18 flux vers 9 machines |
+| incident_28 | a) et b) | balayage : 238 machines, 1 741 connexions, 36 % de RST | même confusion ; l'incident n'a que 53 flux vers 35 machines, presque tous sur les ports web 443 et 80 |
+| incident_35 | a) | balayage : 127 machines, 844 connexions, 67 % de RST, port 445 | même confusion ; l'incident n'a que 38 flux vers 22 machines |
+| incident_06 | b) | contacts réguliers vers une machine extérieure : 3 flux de 120 s | 120 s est la durée maximale d'un flux dans LYCOS : c'est probablement une seule longue connexion web coupée en 3 |
+| incident_31 | b) | envoi vers une machine « externe » sans réponse, et tentatives sur les ports 8610 et 8612 | l'adresse « externe » est 224.0.0.251 (mDNS, annonces du réseau local), et l'autre est l'adresse de diffusion du réseau : personne ne répond, c'est normal |
+
+Aucun réglage n'est tiré de ces erreurs.
+
+### 19.7 Ce qu'il faut retenir
+
+1. **Le LLM est utile là où le RF est aveugle :** aucune attaque perdue, contre 10 pour le RF seul.
+2. **v4 fait un peu mieux que a)** (8 attaques reconnues contre 5, 18 fausses alertes écartées contre 15), pour environ 3 fois le prix.
+3. **L'avantage de v4 sur les attaques perdues, vu sur val, n'est pas confirmé :** ici, a) n'en perd pas non plus.
+4. **Le tri reste modeste :** dans le budget, 14 fausses alertes sur 20 restent à lire avec v4.
+5. **Les deux versions écartent moins de fausses alertes que sur val :** 49 % contre 70 % pour v4, 41 % contre 65 % pour a). Les incidents ne sont pas choisis de la même façon, donc la comparaison est approximative.
+6. **Les attaques web restent « incertain » :** les données ne montrent pas le contenu des requêtes.
+
+### 19.8 Limites
+
+- 13 attaques seulement, dont 1 ddos et 2 web : les écarts entre v4 et a) ne sont pas une preuve solide.
+- Dans ces 50 incidents, le RF ne nomme une attaque que pour de vraies attaques. Son étiquette est donc un très bon indice ici, même si le nom est faux (« dos_hulk » pour le ddos et les 2 web).
+- La mesure cachée dépend de la visible : 44 résumés sur 50 sont identiques. Seuls 6 incidents changent, tous avec attaque.
+- Une seule réponse par incident, alors que le LLM varie.
+- Les 50 incidents ne respectent pas les proportions réelles : on ne peut pas en tirer un taux pour tout test_inconnu.
+- Le contrôle des chiffres a transformé une attaque reconnue en « incertain » dans chaque mode, dont une à tort (incident_20, étiquette cachée).
+
+Total dépensé pour le projet : **0,419 $ sur 10 $**.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Commit** de l'étape 18 par Bedis, **avant** le test final (l'étape 17 est committée : 049236a).
-2. **Lancer le test final** sur les 50 incidents de test_inconnu ? Le notebook 07d est prêt. Coût estimé : 0,38 $, et 0,665 $ dans le cas extrême.
+1. **Commit** de l'étape 19 par Bedis (l'étape 18 est committée : 15e3121).
+2. **Combien d'incidents donner aux agents ?** (décision ouverte depuis l'étape 11) Le test final est fait : v4 laisse 14 fausses alertes sur 20 à lire dans le budget.
 3. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-Test final de l'Enquêteur (notebook 07d), une seule fois, après le commit de l'étape 18 et l'accord de Bedis : passer `MESURE_AUTORISEE` à `True`, puis relancer tout le notebook. Les autres agents viennent ensuite. Rappel pour l'agent Réponse : T1046 n'a aucune défense D3FEND officielle (voir 16.7).
+Les autres agents : ATT&CK, Rapport, puis Réponse. L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait. Rappel pour l'agent Réponse : T1046 n'a aucune défense D3FEND officielle (voir 16.7).

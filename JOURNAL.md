@@ -1078,12 +1078,33 @@ Total dépensé pour le projet : **0,286 $ sur 10 $**.
 
 ---
 
+## Étape 18 · 28 décembre 2026 · Notebook 07d : préparation du test final de l'Enquêteur
+
+**Rien n'est lancé.** Aucun appel au LLM n'a été fait sur les 50 incidents de test. La mesure attend l'accord de Bedis.
+
+- **Créé :** `notebooks/07d_test_final_enqueteur.ipynb`. Les vérifications sont exécutées. Les cellules de mesure et de résultats sont écrites mais pas exécutées : la variable `MESURE_AUTORISEE = False` les bloque.
+- **Inchangés :** v4, la version a), les consignes et les outils.
+- **Règles écrites avant la mesure :** la mesure principale garde l'étiquette du RF visible (RF seul, a) sans outils, b) v4). La mesure secondaire la cache, pour a) et b). « Perdue » = attaque classée « fausse_alerte ». Un refus de l'API reste « incertain », sans relance, et il est compté à part. Une seule mesure, aucun réglage après.
+
+| Vérification (sans LLM) | Résultat |
+|---|---|
+| Les 50 incidents reconstruits sont ceux de la liste figée | oui : même IP source, même nombre de flux (258 020 au total), même vérité |
+| Nouveaux numéros tirés au sort (graine 2026) | `incident_01` à `incident_50` |
+| Masquage du résumé et des outils, avec les vraies IP | 1 200 textes contrôlés, 0 fuite |
+| Dépenses du projet | inchangées : 0,285576 $, 491 appels |
+
+- **Essai à blanc :** les cellules de mesure et de résultats ont été essayées hors du notebook avec un faux LLM local (réponses inventées, étiquette du RF neutralisée, réseau bloqué). Elles fonctionnent. Aucun de ces chiffres n'est un résultat.
+- **Coût estimé :** 0,38 $ pour 400 appels. Cas extrême : 0,665 $ pour 700 appels, au-dessus de la limite de 0,50 $ qui demande l'accord de Bedis.
+- **Limites :** 13 attaques seulement (5 portscan, 5 bot, 2 web, 1 ddos), et une seule réponse du LLM par incident.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Commit** de l'étape 17 par Bedis, **avant** le test final.
-2. **Lancer le test final** sur les 50 incidents de test_inconnu (étiquette du RF seule, a) et b) v4) ? La liste est prête et vérifiée.
+1. **Commit** de l'étape 18 par Bedis, **avant** le test final (l'étape 17 est committée : 049236a).
+2. **Lancer le test final** sur les 50 incidents de test_inconnu ? Le notebook 07d est prêt. Coût estimé : 0,38 $, et 0,665 $ dans le cas extrême.
 3. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-Test final de l'Enquêteur, une seule fois, après le commit et l'accord de Bedis. Les autres agents viennent ensuite. Rappel pour l'agent Réponse : T1046 n'a aucune défense D3FEND officielle (voir 16.7).
+Test final de l'Enquêteur (notebook 07d), une seule fois, après le commit de l'étape 18 et l'accord de Bedis : passer `MESURE_AUTORISEE` à `True`, puis relancer tout le notebook. Les autres agents viennent ensuite. Rappel pour l'agent Réponse : T1046 n'a aucune défense D3FEND officielle (voir 16.7).

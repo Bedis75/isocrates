@@ -113,7 +113,7 @@ Elles rendent un scan visible même sur un seul flux.
 - Le code réutilisable va dans `src/isocrates/` (les notebooks l'importent).
 - **Style « code d'étudiant »** : Bedis doit pouvoir expliquer chaque ligne à la professeure. Boucles `for` simples, variables intermédiaires nommées, petites fonctions avec docstring, commentaires en français sur le *pourquoi*. Éviter lambdas, `.pipe`, `np.select`, longues chaînes de méthodes, compréhensions imbriquées, pipelines sklearn quand deux lignes manuelles suffisent.
 - Les figures sont enregistrées dans `reports/` (PNG, 150 dpi).
-- Un commit Git par étape terminée, message en français.
+- Un commit Git par étape terminée, message en français. **Seul Bedis committe et pousse** : Claude donne les commandes.
 - **`JOURNAL.md` à la racine : à compléter après CHAQUE action** (nouvelle entrée datée « Étape N » : ce qui a été fait, pourquoi, fichiers créés/modifiés, chiffres réellement obtenus, décisions ouvertes). Bedis l'envoie à une autre IA pour qu'elle lui explique le travail : écrire clairement, sans jargon non expliqué. Mettre aussi à jour « Questions ouvertes » et « Prochaine étape ».
 
 Notebooks prévus :
@@ -127,13 +127,14 @@ Notebooks prévus :
 - `05b_priorisation_incidents.ipynb` : ordre de lecture des incidents et budget, choisis sur val
 - `06_rag_attack.ipynb` : bases ATT&CK, mitigations, D3FEND dans ChromaDB + BM25
 - `07_agents.ipynb` : graphe LangGraph des 4 agents
+- `07b_enqueteur.ipynb` : agent Enquêteur (LangGraph), réglé sur val
 - `08_evaluation.ipynb` : 3 configurations (ML seul, LLM seul, ISOCRATES) + comparaisons
 
 ## 7. Environnement
 
 - Windows + **WSL2 Ubuntu-24.04**, projet dans `~/dev/isocrates`
 - Conda, environnement **`isocrates`**, Python 3.11
-- Installé : pandas, pyarrow, numpy, scikit-learn, shap, matplotlib, seaborn, jupyter, tqdm, python-dotenv, torch 2.15 (version CPU), chromadb, rank-bm25, sentence-transformers, anthropic
+- Installé : pandas, pyarrow, numpy, scikit-learn, shap, matplotlib, seaborn, jupyter, tqdm, python-dotenv, torch 2.15 (version CPU), chromadb, rank-bm25, sentence-transformers, anthropic, langgraph
 - RAM : 9,7 Go (+ 8 Go de swap) → charger un jour à la fois si besoin, `float32` pour les caractéristiques (jamais pour `timestamp`)
 - Connexion 4G limitée : prévenir avant tout gros téléchargement
 - `.gitignore` exclut `data/`, `*.csv`, `*.parquet`, modèles, `.env`
@@ -187,8 +188,10 @@ Fait :
 - [x] Commit des résultats de l'étape 06 (b40e13b)
 - [x] Méthode de l'agent ATT&CK (début du notebook 07, `src/isocrates/agents/`) : A, B et C ont 20 bonnes réponses sur 20, test trop facile pour les départager. **C retenue** par la règle d'égalité (reformulation, 20 fiches sans rerank : bonne fiche donnée 16 fois sur 16, contre 9 pour B)
 - Budget LLM : 10 $ au total, arrêt à 8 $, accord de Bedis au-dessus de 0,50 $ par lancement. Modèle `claude-haiku-5-5` uniquement. Total dans `eval/depenses_llm.json`
-- [ ] Commit des résultats de l'étape 07
-- [ ] Suite du notebook `07_agents.ipynb` : les 4 agents LangGraph
+- [x] Commit des résultats de l'étape 07 (082bca7)
+- [x] Agent Enquêteur réglé sur val (`notebooks/07b_enqueteur.ipynb`, 20 incidents) : aucune attaque perdue, mais 2 fausses alertes écartées sur 13, contre 10 pour un seul appel sans outils. Sans l'étiquette du RF, la version sans outils perd heartbleed, pas l'Enquêteur
+- [ ] Commit de l'étape 16 par Bedis (dont `eval/incidents_test_enqueteur.json`), puis mesure unique sur 50 incidents de test_inconnu
+- [ ] Les autres agents (ATT&CK, Rapport, Réponse). Réponse : T1046 n'a aucune défense D3FEND officielle, le dire et donner les mitigations ATT&CK
 
 ## 10. Références clés
 

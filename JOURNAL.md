@@ -959,12 +959,78 @@ Aucune question ratée. Total dépensé pour le projet : **0,021 $ sur 10 $**.
 
 ---
 
+## Étape 16 · 28 décembre 2026 · Notebook 07b : agent Enquêteur (réglage sur val)
+
+### 16.1 Notions utiles
+
+- **Agent :** un LLM qui peut appeler des fonctions Python (des outils), lire leurs résultats, puis conclure.
+- **LangGraph :** bibliothèque qui décrit l'agent comme un graphe. Ici : LLM → outils → LLM → ... → fin, en 6 tours au maximum.
+- **Masquage :** remplacer les vraies IP par machine_A, machine_B..., et les dates par un temps depuis le début de l'incident. Le LLM ne peut ainsi pas reconnaître le jeu de données.
+
+### 16.2 Ce qui a été fait
+
+- **Installé :** langgraph 1.3.6 (9,3 Mo avec ses dépendances). numpy, scikit-learn et torch n'ont pas changé.
+- **Créés dans `src/isocrates/agents/` :** `masking.py`, `prepare.py`, `tools.py` (get_incident, compare_to_normal, get_flows), `investigator.py`. `llm.py` a une fonction de plus pour les appels avec outils.
+- **Créés :** `notebooks/07b_enqueteur.ipynb`, `reports/07b_exemples_enqueteur.md` (3 enquêtes complètes), `eval/incidents_test_enqueteur.json` (50 incidents de test, **pas encore lancés**).
+- **Piège évité :** les numéros d'incident suivent l'ordre des IP, et presque toutes les attaques de val ont un numéro entre 0001 et 0011. Le LLM reçoit donc de nouveaux numéros tirés au sort.
+- **Référence du trafic normal :** benign de train seulement (699 151 flux et 1 091 fausses alertes).
+- **Sécurité :** un chiffre cité mais absent des données transforme la décision en « incertain ».
+
+### 16.3 Résultats sur 20 incidents de val (7 avec attaque, 13 sans)
+
+| | Toujours « fausse alerte » | Étiquette du RF seule | a) LLM sans outils | b) Enquêteur |
+|---|---:|---:|---:|---:|
+| Attaques reconnues | 0 | 7 | 6 | 6 |
+| Attaques « incertain » | 0 | 0 | 1 | 1 |
+| **Attaques perdues** | **7** | **0** | **0** | **0** |
+| Fausses alertes écartées | 13 | 13 | 10 | 2 |
+| Fausses alertes « incertain » | 0 | 0 | 3 | 9 |
+| Fausses alertes prises pour une attaque | 0 | 0 | 0 | 2 |
+| Coût | 0 $ | 0 $ | 0,011 $ | 0,032 $ |
+
+Trois versions de la consigne et des outils ont été essayées, toutes sur ces 20 incidents. La troisième est gardée. Le détail est dans le notebook.
+
+**Contrôle ajouté : les 7 attaques avec l'étiquette du RF remplacée par « inconnu »**
+
+| | a) sans outils | b) Enquêteur |
+|---|---:|---:|
+| Attaques reconnues | 3 | 6 |
+| Attaques « incertain » | 3 | 1 |
+| **Attaques perdues** | **1 (heartbleed)** | **0** |
+
+### 16.4 Ce qu'il faut retenir
+
+1. **Avec l'aide du RF, la version sans outils fait mieux** : elle écarte plus de fausses alertes, pour moins cher.
+2. **Sans l'aide du RF, elle perd une attaque et l'Enquêteur n'en perd aucune.** C'est la situation de test_inconnu.
+3. **L'Enquêteur écarte trop peu de fausses alertes** (2 sur 13).
+4. Val ne montre pas l'utilité du LLM : l'étiquette du RF seule y a tout juste, car le RF connaît ces attaques.
+5. L'Enquêteur appelle toujours les 3 outils d'un coup, puis conclut : 2 tours sur 6 possibles.
+
+### 16.5 Limites
+
+- 20 incidents, et des consignes réglées sur ces mêmes incidents : scores optimistes.
+- Une seule réponse par incident, alors qu'un LLM peut varier d'un appel à l'autre.
+- Le contrôle vérifie qu'un chiffre existe, pas qu'il est bien interprété.
+- « interne » veut dire « adresse privée », ce qui inclut la machine de l'attaquant du banc d'essai.
+
+### 16.6 Les 50 incidents de test_inconnu (préparés, pas lancés)
+
+13 avec attaque et 37 sans attaque tirés au sort (graine 42) : 20 dans le budget de lecture et 17 hors budget. Les deux groupes seront à lire séparément, car ce mélange ne respecte pas les proportions réelles (172 et 302).
+
+### 16.7 À respecter pour l'agent Réponse
+
+T1046 (portscan) n'a aucune défense D3FEND officielle. L'agent devra le dire et donner les mitigations ATT&CK (M1042, M1031, M1030), sans rien inventer.
+
+Total dépensé pour le projet : **0,152 $ sur 10 $**.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Comparer A et C sur de vrais incidents JSON ?** Ce serait un test plus difficile et plus proche de l'usage. À prévoir dans le notebook 08, avec une règle fixée à l'avance.
-2. **Combien d'incidents donner aux agents ?** Proposition : un échantillon fixé à l'avance, avec tous les incidents avec attaque et une partie tirée au sort des incidents sans attaque, y compris hors budget.
+1. **Lancer a) et b) sur les 50 incidents de test_inconnu, ou seulement b) ?** Claude propose les deux, avec une règle de choix fixée avant.
+2. **Commit** de l'étape 16, dont la liste des 50 incidents : à faire par Bedis avant toute mesure sur test_inconnu.
 3. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 
 ## Prochaine étape prévue
 
-Suite du notebook 07 : les agents (Enquêteur, ATT&CK avec la méthode C, Rapport, Réponse) avec LangGraph. Pas commencé, en attente de l'accord de Bedis.
+Mesure unique sur les 50 incidents de test_inconnu, après le commit et l'accord de Bedis. Les autres agents viennent ensuite.

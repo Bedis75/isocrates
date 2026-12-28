@@ -123,3 +123,50 @@ def call_llm(system, user, field):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
     return result
+
+
+def call_llm_turn(system, messages, schema, tools=None, tools_allowed=True):
+    """Un tour de conversation, avec outils possibles (agent Enquêteur).
+
+    Renvoie : content (blocs de la réponse), stop_reason, input_tokens, output_tokens, cost, seconds.
+    Même cache et même suivi du budget que call_llm."""
+    request = {
+        "model": MODEL,
+        "max_tokens": MAX_TOKENS,
+        "system": system,
+        "messages": messages,
+        "output_config": {"effort": EFFORT, "format": {"type": "json_schema", "schema": schema}},
+    }
+    if tools is not None:
+        request["tools"] = tools
+        if not tools_allowed:
+            request["tool_choice"] = {"type": "none"}   # dernier tour : le LLM doit conclure
+
+    request_text = json.dumps(request, sort_keys=True, ensure_ascii=False)
+    path = CACHE_DIR / (hashlib.sha256(request_text.encode("utf-8")).hexdigest() + ".json")
+    if path.exists():
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+
+    check_budget(len(request_text))
+    start = time.perf_counter()
+    message = get_client().messages.create(**request)
+    seconds = time.perf_counter() - start
+    add_spending(message.usage.input_tokens, message.usage.output_tokens)
+
+    content = []
+    for block in message.content:
+        # Tous les blocs sont gardés, réflexion comprise : l'API demande de les renvoyer tels quels
+        content.append(block.model_dump(mode="json", exclude_none=True))
+    result = {
+        "content": content,
+        "stop_reason": message.stop_reason,
+        "input_tokens": message.usage.input_tokens,
+        "output_tokens": message.usage.output_tokens,
+        "cost": compute_cost(message.usage.input_tokens, message.usage.output_tokens),
+        "seconds": seconds,
+    }
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(result, f, ensure_ascii=False, indent=2)
+    return result

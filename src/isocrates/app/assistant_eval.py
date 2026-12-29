@@ -32,11 +32,13 @@ N_WORKERS = 4   # questions posées en même temps
 
 
 # ---------- Décisions fictives ----------
-def write_fictive_journal(lot, path, incidents):
-    """Écrit un journal FICTIF au même format que le vrai. Le nom du fichier doit le dire."""
+def write_fictive_journal(lot, path, incidents, fictive_file=FICTIVE_FILE):
+    """Écrit un journal FICTIF au même format que le vrai. Le nom du fichier doit le dire.
+
+    fictive_file : les décisions inventées à lire (l'étape 28 a son propre fichier)."""
     assert "fictives" in path.name, "un journal d'essai doit s'appeler « fictives »"
     by_number = {incident["numero"]: incident for incident in incidents}
-    with open(FICTIVE_FILE, encoding="utf-8") as f:
+    with open(fictive_file, encoding="utf-8") as f:
         decisions = json.load(f)[lot]
     with open(path, "w", encoding="utf-8") as f:
         for decision in decisions:

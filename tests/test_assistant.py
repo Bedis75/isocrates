@@ -23,11 +23,12 @@ from streamlit.testing.v1 import AppTest
 
 from isocrates.agents import llm
 from isocrates.agents.masking import find_leaks
-from isocrates.app import assistant, assistant_check, assistant_eval, assistant_mask, logic
+from isocrates.app import assistant, assistant_check, assistant_elements, assistant_eval, assistant_eval_28, logic
 from isocrates.app import assistant_tools as tools
 
 APP = ROOT / "src" / "isocrates" / "app"
-ASSISTANT_FILES = ["assistant.py", "assistant_tools.py", "assistant_check.py", "assistant_mask.py", "assistant_screen.py"]
+ASSISTANT_FILES = ["assistant.py", "assistant_tools.py", "assistant_check.py", "assistant_elements.py", "assistant_mask.py",
+                   "assistant_screen.py"]
 IP = r"\d{1,3}(?:\.\d{1,3}){3}"
 SPENDING = ROOT / "eval" / "depenses_llm.json"
 
@@ -282,6 +283,47 @@ class AssistantTest(unittest.TestCase):
         for name, should_warn, reply, results in assistant_eval.handmade_answers(context):
             problems = assistant_check.check_answer(reply, results)
             self.assertEqual(len(problems) > 0, should_warn, name + " : " + str(problems))
+
+    # ---------- Étape 28 : genre des éléments et listes complètes ----------
+    def test_control_on_elements(self):
+        """Genre faux, genre non dit, mauvais état, limite attribuée à l'écran : une alerte. Phrases justes : aucune."""
+        context = self.context()
+        for name, should_warn, reply, results, open_case in assistant_eval_28.handmade_answers(context):
+            sent = "Cas ouvert à l'écran : " + open_case + "." if open_case != "" else ""
+            problems = assistant_check.check_answer(reply, results, sent)
+            self.assertEqual(len(problems) > 0, should_warn, name + " : " + str(problems))
+
+    def test_every_element_of_every_case(self):
+        """Pour les 67 cas : le vrai genre passe, le genre inversé donne toujours une alerte."""
+        context = self.context()
+        n_tested = 0
+        for number, incident in context["cas"].items():
+            results = [tools.run_tool(context, "lire_cas", {"cas": number})]
+            for element in incident["elements"]:
+                other = logic.CHECK if element["genre"] == logic.ACTION else logic.ACTION
+                right = "Sur " + number + ", il y a : " + element["genre"] + " " + element["cle"] + "."
+                wrong = "Sur " + number + ", il y a : " + other + " " + element["cle"] + "."
+                self.assertEqual(assistant_elements.check_elements(right, results), [], right)
+                self.assertEqual(len(assistant_elements.check_elements(wrong, results)), 1, wrong)
+                n_tested += 1
+        self.assertGreater(n_tested, 100)
+
+    def test_list_gives_every_number(self):
+        """Plus de 12 cas : tous les numéros sont donnés, et l'outil dit que la limite du détail est la sienne."""
+        output = tools.run_tool(self.context(), "lister_cas", {"decision_ia": "fausse_alerte"})
+        numbers = output["tous_les_cas_du_plus_prioritaire_au_moins_prioritaire"]
+        self.assertEqual(len(numbers), output["nombre_de_cas"])
+        self.assertGreater(len(numbers), tools.MAX_SHOWN)
+        self.assertEqual(output["nombre_de_cas_detailles"], tools.MAX_SHOWN)
+        self.assertIn("pas par l'écran", output["limite_de_l_outil"])
+        self.assertEqual(assistant_check.cases_read([output]), set(numbers))
+
+    def test_incomplete_list_is_completed(self):
+        """Une liste incomplète reçoit la liste entière, écrite par le code."""
+        output = tools.run_tool(self.context(), "lister_cas", {"decision_ia": "fausse_alerte"})
+        first = output["tous_les_cas_du_plus_prioritaire_au_moins_prioritaire"][:2]
+        reminders = assistant_check.add_reminders(answer("Ce sont " + " et ".join(first) + "."), [output])
+        self.assertIn("2 cas sur " + str(output["nombre_de_cas"]), " ".join(reminders))
 
     def test_known_limits_of_the_control(self):
         """Limite connue, écrite ici pour ne pas l'oublier : un vrai nombre mal interprété passe sans alerte."""

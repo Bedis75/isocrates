@@ -16,7 +16,7 @@ FICHES_FILE = REPLAY_FILE.parents[1] / "rag" / "fiches.json"       # base ATT&CK
 
 NONE = "aucune"
 WAITING = "en attente"
-MAX_SHOWN = 12        # cas montrés au plus par lister_cas (le nombre total est toujours donné)
+MAX_SHOWN = 12        # cas DÉTAILLÉS au plus par lister_cas (tous les numéros sont toujours donnés)
 MAX_MEMORY = 3        # cas semblables renvoyés au plus
 MIN_POINTS = 5        # ressemblance minimale, sur 10 (fixé d'avance)
 NO_PROOF = "Ce sont des cas différents : une décision passée ne dit pas ce qu'est le cas actuel."
@@ -109,6 +109,21 @@ def element_states(context, number):
     return states
 
 
+def kinds_sentence(states):
+    """Le genre et l'état de chaque élément, en une phrase. E2 est une action ici et une vérification ailleurs :
+    sans cette phrase, le LLM les a déjà confondues (question B14 de l'étape 27)."""
+    parts = []
+    for kind, title in [(CHECK, "VÉRIFICATIONS"), (ACTION, "ACTIONS (ce ne sont pas des vérifications)")]:
+        elements = [s["cle"] + " (" + s["etat"] + ")" for s in states if s["genre"] == kind]
+        parts.append(title + " : " + (", ".join(elements) or NONE))
+    return " ; ".join(parts)
+
+
+def keys_with(states, kind, state):
+    """Clés des éléments de ce genre dans cet état, par exemple ["E2", "E4"], ou « aucune »."""
+    return [s["cle"] for s in states if s["genre"] == kind and s["etat"] == state] or NONE
+
+
 def count_states(states, kind, state):
     """Nombre d'éléments de ce genre dans cet état."""
     n = 0
@@ -168,12 +183,14 @@ def lister_cas(context, decision_ia=None, conclusion_analyste=None, a_lire=None,
     kept.sort(key=rank)
     by_decision = {"attaque": 0, "incertain": 0, "fausse_alerte": 0}
     by_conclusion = {NONE: 0}
+    numbers = []
     lines = []
     for incident in kept:
         number = incident["numero"]
         conclusion = conclusion_of(context, number)
         by_decision[incident["rapport"]["decision"]] += 1
         by_conclusion[conclusion] = by_conclusion.get(conclusion, 0) + 1
+        numbers.append(number)
         if len(lines) < MAX_SHOWN:
             lines.append({"cas": number, "rang_priorite": incident["rang"],
                           "decision_ia": incident["rapport"]["decision"],
@@ -186,7 +203,11 @@ def lister_cas(context, decision_ia=None, conclusion_analyste=None, a_lire=None,
                           "panne": yes_no(len(incident["rapport"]["pannes"]) > 0)})
     return {"filtres": used or NONE, "nombre_de_cas": len(kept), "nombre_de_cas_arrives": len(context["cas"]),
             "nombre_par_decision_ia": by_decision, "nombre_par_conclusion_analyste": by_conclusion,
-            "nombre_montres": len(lines), "liste_du_plus_prioritaire_au_moins_prioritaire": lines}
+            "tous_les_cas_du_plus_prioritaire_au_moins_prioritaire": numbers,
+            "nombre_de_cas_detailles": len(lines),
+            "limite_de_l_outil": "La liste des numéros est complète. Seul le détail ci-dessous est limité, par cet outil et "
+                                 "pas par l'écran : l'analyste voit tous les cas sur son écran.",
+            "detail_des_plus_prioritaires": lines}
 
 
 # ---------- Outil 2 : lire un cas ----------
@@ -237,8 +258,13 @@ def lire_cas(context, cas):
         "note_du_code": (incident["note_du_code"] + " " + report["note_d3fend"]).strip() or NONE,
         "nb_verifications": len([s for s in states if s["genre"] == CHECK]),
         "nb_verifications_pas_faites": count_states(states, CHECK, NOT_DONE),
+        "verifications_pas_faites": keys_with(states, CHECK, NOT_DONE),
         "nb_actions": len([s for s in states if s["genre"] == ACTION]),
-        "verifications_et_actions": states,
+        "nb_actions_en_attente": count_states(states, ACTION, WAITING),
+        "actions_en_attente": keys_with(states, ACTION, WAITING),
+        "genre_de_chaque_element": kinds_sentence(states),
+        "verifications": [s for s in states if s["genre"] == CHECK],
+        "actions_proposees": [s for s in states if s["genre"] == ACTION],
         "conclusion_analyste": conclusion_of(context, cas),
     }
 
@@ -247,14 +273,15 @@ def lire_cas(context, cas):
 def lire_decisions(context, cas):
     """Ce que l'analyste a noté sur un cas, dans l'ordre, et l'état actuel."""
     find_case(context, cas)
+    states = element_states(context, cas)
     rows = []
     for position, row in enumerate(context["lignes"][cas]):
         rows.append({"ordre": position + 1, "genre": row["genre"], "cle": row["cle"] or "cas entier",
                      "sur": row["action"], "choix": row["choix"], "commentaire": row["commentaire"] or NONE})
     result = {"cas": cas, "nb_decisions_notees": len(rows), "decisions_dans_l_ordre": rows,
               "conclusion_analyste": conclusion_of(context, cas),
-              "etat_actuel": [{"cle": s["cle"], "genre": s["genre"], "nom": s["nom"], "etat": s["etat"]}
-                              for s in element_states(context, cas)],
+              "genre_de_chaque_element": kinds_sentence(states),
+              "etat_actuel": [{"cle": s["cle"], "genre": s["genre"], "nom": s["nom"], "etat": s["etat"]} for s in states],
               "a_savoir": DATA_NOTE + " La date et l'heure sont seulement dans l'historique, en bas de l'écran."}
     if context["lignes_abimees"] > 0:
         result["journal_abime"] = "Des lignes du journal sont illisibles : une décision peut manquer."
@@ -348,7 +375,8 @@ def cas_semblables(context, cas):
 
     found.sort(key=order)
     checks = []
-    for state in element_states(context, cas):
+    states = element_states(context, cas)
+    for state in states:
         if state["genre"] == CHECK and state["etat"] == NOT_DONE:
             checks.append(state["cle"] + " : " + state["explication"])
     message = NO_PROOF + " " + DATA_NOTE
@@ -356,7 +384,9 @@ def cas_semblables(context, cas):
         message = "Aucun cas semblable déjà conclu par l'analyste."
     return {"cas": cas, "nb_autres_cas_deja_conclus": n_decided, "nb_semblables": len(found),
             "cas_semblables_deja_conclus": found[:MAX_MEMORY], "a_savoir": message,
-            "verifications_pas_faites_sur_ce_cas": checks or NONE}
+            "verifications_pas_faites_sur_ce_cas": checks or NONE,
+            "genre_de_chaque_element_de_ce_cas": kinds_sentence(states),
+            "elements_de_ce_cas": [{"cle": s["cle"], "genre": s["genre"], "etat": s["etat"]} for s in states]}
 
 
 # ---------- Outil 5 : comparer ----------
@@ -412,8 +442,9 @@ def definition(name, description, properties, required):
 
 
 TOOL_DEFINITIONS = [
-    definition("lister_cas", "Compte et liste les cas arrivés, du plus prioritaire au moins prioritaire. Sans filtre : tous "
-               "les cas. Les filtres s'ajoutent. À utiliser pour toute question « combien » ou « quels cas ».",
+    definition("lister_cas", "Compte les cas arrivés et donne TOUS leurs numéros, du plus prioritaire au moins "
+               "prioritaire. Le détail est limité aux premiers. Sans filtre : tous les cas. Les filtres s'ajoutent. À utiliser "
+               "pour toute question « combien » ou « quels cas ».",
                {"decision_ia": {"type": "string", "enum": ["attaque", "incertain", "fausse_alerte"]},
                 "conclusion_analyste": {"type": "string", "enum": ["attaque", "fausse alerte", "à surveiller", NONE, "une"],
                                         "description": "aucune = pas encore conclu ; une = déjà conclu, quelle que soit la "

@@ -24,18 +24,20 @@ KEPT_EXCHANGES = 3   # échanges gardés
 MAX_QUESTION = 500   # caractères
 
 ANSWER, UNKNOWN, REFUSAL = "reponse", "je_ne_sais_pas", "refus"
-WHERE_TO_CLICK = ("Où cliquer : ouvre le cas, puis « 1. Vérifications à faire », « 2. Actions proposées » (Approuver ou "
-                  "Rejeter) ou « 3. Conclusion sur l'incident ». Approuver note ton accord : le système n'exécute rien.")
+WHERE_TO_CLICK = ("Où cliquer : dans le cas, « Vérifications à faire », « Actions proposées » (Approuver ou Rejeter) ou "
+                  "« Conclusion sur l'incident ». Approuver note seulement un accord : le système n'exécute rien.")
 
 PROMPT = """Tu es l'assistant d'un analyste dans un centre de surveillance réseau (SOC). Tu réponds à ses questions sur les cas de son écran. Tu informes ; lui seul décide.
 
 Comment répondre :
 - Cherche toujours les faits avec les outils avant de répondre. Tu peux demander plusieurs outils en même temps. Tu as 4 tours au plus, réponse comprise.
-- « ce cas » désigne le cas ouvert à l'écran, donné avec la question. Tutoie toujours l'analyste (« tu »).
+- « ce cas » désigne le cas ouvert à l'écran, donné avec la question. Vouvoie toujours l'analyste (« vous »).
 - « urgent » ou « prioritaire » veut dire : son rang de priorité. Explique-le par ce qui le compose, le nombre de flux et le score d'anomalie, avec leurs valeurs, puis donne l'avis de l'IA.
-- "texte" : 1 à 4 phrases courtes en français simple, 90 mots au plus. Commence par la réponse. Pas de liste, pas de Markdown.
+- "texte" : 1 à 4 phrases courtes en français simple, 90 mots au plus (sans compter une liste de cas). Commence par la réponse. Pas de liste, pas de Markdown.
 - Écris toujours les cas sous la forme cas_08 et les machines sous la forme machine_07.
 - Écris les nombres en chiffres, recopiés exactement comme dans les résultats. Ne calcule rien, ne compte rien toi-même, n'arrondis pas, ne convertis pas. Un comptage vient de lister_cas ou d'un champ nb_, un écart entre deux cas vient de comparer_cas.
+- E1, E2, E3... sont les éléments d'un cas. Un élément est SOIT une vérification (l'analyste contrôle quelque chose), SOIT une action (il l'approuve ou la rejette). La même clé change de genre d'un cas à l'autre. Écris toujours le genre juste devant la clé, recopié de "genre_de_chaque_element" : « la vérification E4 », « les actions E2 et E3 ». N'appelle jamais une action « vérification », et ne range pas les deux genres dans le même groupe. Si la réponse parle de plusieurs cas, écris aussi le numéro du cas dans chaque phrase qui cite un élément.
+- « quels cas », « liste », « tous » : cite TOUS les numéros de "tous_les_cas_du_plus_prioritaire_au_moins_prioritaire", sans en oublier, même s'il y en a beaucoup, et donne le nombre. Le détail limité vient de l'outil : ne dis jamais que l'écran limite la liste.
 - "preuves" : 1 à 5 lignes qui justifient ta réponse, avec UN seul champ par ligne, son nom et sa valeur recopiés d'un résultat d'outil. Pour un comptage, laisse "cas" vide.
 
 "type_reponse" :
@@ -174,7 +176,7 @@ def ask(context, question, open_case=None, history=(), tool_definitions=TOOL_DEF
     except anthropic.AuthenticationError:
         exchange["panne"] = "La clé de l'API est refusée."
     except anthropic.APIError as error:
-        exchange["panne"] = "L'API ne répond pas (" + type(error).__name__ + "). Réessaie plus tard."
+        exchange["panne"] = "L'API ne répond pas (" + type(error).__name__ + "). Il faut réessayer plus tard."
     except Exception as error:   # l'écran doit continuer à marcher, quelle que soit l'erreur
         exchange["panne"] = "Erreur de l'assistant (" + type(error).__name__ + ")."
     exchange["adresses_inconnues"] = dict(context["inconnues"])
@@ -187,7 +189,7 @@ def ask(context, question, open_case=None, history=(), tool_definitions=TOOL_DEF
                 results.append(tool["resultat"])
         new_results = [tool["resultat"] for tool in exchange["outils"]]
         exchange["problemes"] = check_answer(exchange["reponse"], results + new_results, sent)
-        exchange["rappels"] = add_reminders(exchange["reponse"], new_results)
+        exchange["rappels"] = add_reminders(exchange["reponse"], new_results, sent)
     return exchange
 
 

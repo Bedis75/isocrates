@@ -161,7 +161,7 @@ def has_confirmed_check(incident, choices):
 def approval_problem(incident, choices, conclusion):
     """Pourquoi une action « à confirmer avant » ne peut pas être approuvée maintenant (texte vide si elle peut l'être)."""
     if conclusion == FALSE_ALERT:
-        return "l'incident est conclu « fausse alerte ». Change d'abord la conclusion si tu penses que c'est une attaque."
+        return "l'incident est conclu « fausse alerte ». Si c'est bien une attaque, il faut d'abord changer la conclusion."
     if not has_confirmed_check(incident, choices):
         return "il faut d'abord une vérification marquée « confirme l'attaque »."
     return ""

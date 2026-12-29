@@ -4,11 +4,15 @@ Il répond à une seule question : ce que dit la réponse vient-il vraiment des 
 - chaque cas cité a été lu par un outil (pendant cette question ou un échange gardé) ;
 - chaque nombre, identifiant ou machine cité se retrouve dans les résultats des outils ;
 - chaque preuve (cas, champ, valeur) correspond à ce que l'outil a dit de CE cas ;
-- la réponse ne prétend pas avoir fait une action.
+- la réponse ne prétend pas avoir fait une action ;
+- chaque élément E1, E2... a le bon genre et le bon état (étape 28, voir assistant_elements.py) ;
+- la réponse n'accuse pas l'écran d'une limite qui est celle de l'outil (étape 28).
 Limite : il vérifie que l'élément existe, pas que la phrase l'interprète bien.
 """
 import json
 import re
+
+from isocrates.app.assistant_elements import check_element_evidence, check_elements, element_reminders
 
 CASE = r"\b[Cc]as[ _]?(?:n° ?)?(\d+)\b"
 IDENTIFIERS = r"machine_\d+|adresse_inconnue_\d+|\b[TM]\d{4}(?:\.\d{3})?\b|\bD3-[A-Z0-9]+\b|\bE\d+\b"
@@ -20,6 +24,9 @@ NUMBER_WORDS = {"trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit":
 DONE_CLAIMS = (r"\bj['’]ai (?:bien )?(?:bloqu|approuv|rejet|valid|enregistr|conclu|isol|coup|not[ée]|class|ferm|supprim|modifi)"
                r"|\bje (?:bloque|valide|rejette|isole|classe|conclus)\b|\bj['’]approuve\b"
                r"|\b(?:c['’]est|voilà,? c['’]est) (?:fait|bloqu[ée]|approuv[ée]|enregistr[ée])\b")
+# « L'écran n'en montre que 12 » : faux, c'est l'outil qui limite le détail (question B07 de l'étape 27)
+SCREEN_LIMIT = r"\b(?:ne |n['’])(?:en )?\w+ que?\b|\b(?:seulement|limit\w*)\b"
+ALL_CASES = "tous_les_cas_du_plus_prioritaire_au_moins_prioritaire"   # champ de lister_cas
 # Champs dont la valeur doit être exactement celle de l'outil : une erreur ici change le sens
 EXACT_FIELDS = ["decision_ia", "confiance_ia", "conclusion_analyste", "etiquette_rf"]
 
@@ -76,10 +83,37 @@ def flatten(value, case="", field=""):
 def cases_read(results):
     """Les cas réellement renvoyés par les outils. Un cas seulement cité dans un commentaire ne compte pas."""
     found = set()
-    for case, field, _ in flatten(results):
+    for case, field, value in flatten(results):
         if field == "cas":
             found.add(case)
+        if field == ALL_CASES:   # ici, le numéro du cas est la valeur
+            found.add(value)
     return found
+
+
+def open_case_in(question):
+    """Cas ouvert, écrit au début du texte envoyé au LLM (texte vide sinon)."""
+    match = re.search(r"Cas ouvert à l'écran : (cas_\d+)", question)
+    return match.group(1) if match else ""
+
+
+def without_case_range(text, read):
+    """Enlève « cas entre 19 et 25 » si cas_19 et cas_25 ont été lus : ce sont des numéros de cas, pas des quantités.
+
+    Le mot « cas » juste avant est obligatoire : « entre 19 et 25 flux » reste contrôlé."""
+    def replace(match):
+        if case_name(match.group(1)) in read and case_name(match.group(2)) in read:
+            return " "
+        return match.group(0)
+    return re.sub(r"\bcas entre (?:le )?(\d+) et (?:le )?(\d+)\b", replace, text)
+
+
+def blames_screen(text):
+    """Vrai si une phrase dit que l'écran ne montre qu'une partie des cas."""
+    for sentence in re.split(r"(?<=[.;!?])\s+", text.lower()):
+        if "écran" in sentence and "outil" not in sentence and re.search(SCREEN_LIMIT, sentence):
+            return True
+    return False
 
 
 def readable(text):
@@ -140,7 +174,7 @@ def check_answer(answer, results, question=""):
             problems.append("identifiant absent des données : " + identifier)
 
     known = numbers_in_data(data) + numbers_in(repeated)
-    for number in numbers_in(text):
+    for number in numbers_in(without_case_range(text, read)):
         if number not in known:
             problems.append("nombre absent des données : " + format(number, "g"))
     for word in re.findall(r"[a-zà-ÿ]+", text.lower()):
@@ -150,8 +184,13 @@ def check_answer(answer, results, question=""):
     facts = flatten(results)
     for evidence in answer["preuves"]:
         problem = check_evidence(evidence, facts)
+        if problem == "":
+            problem = check_element_evidence(evidence, results)
         if problem != "":
             problems.append(problem)
+    problems = problems + check_elements(text, results, open_case_in(question))
+    if blames_screen(text):
+        problems.append("l'écran montre tous les cas : la limite est celle de l'outil de l'assistant")
     if claims_action(text):
         problems.append("la réponse semble dire qu'une action a été faite : c'est faux, l'assistant ne peut rien faire")
     if answer["type_reponse"] == "reponse" and len(answer["preuves"]) == 0:
@@ -159,8 +198,21 @@ def check_answer(answer, results, question=""):
     return problems
 
 
-def add_reminders(answer, results):
-    """Rappels écrits par le code, pas par le LLM : doute de l'IA, panne, mémoire. Ils ne dépendent pas de sa bonne volonté."""
+def list_reminders(text, results):
+    """La liste complète, si la réponse nomme plusieurs cas d'une liste mais en oublie."""
+    reminders = []
+    for result in results:
+        numbers = result.get(ALL_CASES, [])
+        cited = [case for case in numbers if case in cited_cases(text)]
+        if 2 <= len(cited) < len(numbers):
+            reminders.append("La réponse nomme " + str(len(cited)) + " cas sur " + str(len(numbers)) + ". Liste complète : "
+                             + ", ".join(numbers) + ".")
+    return reminders
+
+
+def add_reminders(answer, results, question=""):
+    """Rappels écrits par le code, pas par le LLM : doute de l'IA, panne, mémoire, genre des éléments, liste incomplète.
+    Ils ne dépendent pas de sa bonne volonté."""
     reminders = []
     text = answer["texte"]
     facts = flatten(results)
@@ -186,4 +238,4 @@ def add_reminders(answer, results):
                 reminder += str(len(checks)) + " vérification(s) restent à faire sur lui avant de conclure."
             if reminder not in reminders:
                 reminders.append(reminder)
-    return reminders
+    return reminders + element_reminders(text, results, open_case_in(question)) + list_reminders(text, results)

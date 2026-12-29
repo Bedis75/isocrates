@@ -1724,15 +1724,113 @@ Moyenne [minimum ; maximum] sur 5 graines :
 
 ---
 
+## Étape 26 · 29 décembre 2026 · Notebook 04d : un Transformer qui lit la suite des flux
+
+### 26.1 Ce qui a été fait
+
+Bedis a demandé d'essayer un modèle de deep learning qui lit les flux d'une même machine dans l'ordre du temps, et de le comparer à l'autoencodeur. **Réponse : il n'aide pas. L'autoencodeur est gardé, le pipeline ne change pas.**
+
+- **Créés :** `notebooks/04d_transformer_sequences.ipynb`, `src/isocrates/ml/sequences.py`, `tests/test_sequences.py` (12 tests), `eval/regles_transformer_sequences.json` (règles, écrites avant tout entraînement complet), `eval/transformer_sequences_decision.json` (décision, écrite avant d'ouvrir les tests), `reports/04d_schema.png`, `04d_detection.png`, `04d_exemples.png`.
+- **Non versionné :** `models/04d/` (119 Mo), un fichier par entraînement. Le notebook se relance alors en 2 à 3 minutes.
+- **Modifiés :** `JOURNAL.md`, `CLAUDE.md`, `README.md`.
+- **Coût :** 0 $, aucun appel au LLM. Environ 70 minutes de calcul, carte graphique et processeur en parallèle, dans `~/envs/isocrates-gpu`.
+
+### 26.2 Notions utiles
+
+- **Transformer :** un réseau qui lit une suite d'éléments. Son mécanisme d'**attention** choisit quels éléments du passé comptent pour l'élément actuel.
+- **Histoire :** les flux précédents de la même IP source, le même jour, dans le même ensemble. Ici 31 au plus.
+- **Goulot :** le flux jugé est résumé en 8 nombres, pour que le réseau ne puisse pas le recopier tel quel.
+- **Prédiction :** l'autre façon d'empêcher la copie. Le flux jugé est caché et deviné depuis le passé.
+- **Contrôle sans histoire :** le même réseau, entraîné avec le flux jugé seul. La différence entre les deux donne l'effet de l'histoire.
+
+### 26.3 Protocole
+
+- Entraînement sur le trafic normal de train, seuil au 99e percentile du trafic normal de val, critère du notebook 04 (rappel moyen sans heartbleed).
+- 12 essais pour le Transformer, 8 pour l'autoencodeur de contrôle, puis 5 graines pour 4 modèles.
+- **« Meilleur » seulement si** le gain dépasse la variation entre graines et si aucune attaque ne perd plus de 0,05.
+- **Un piège de conception évité :** si le passé passait aussi dans le goulot, il ne pourrait pas aider, car la sortie ne verrait que le résumé. Seul le flux jugé y passe.
+- **Les tests ont déjà servi et ont donné l'idée de ce modèle.** Ils décrivent, ils ne prouvent pas.
+
+Réglages retenus : 31 flux précédents, goulot de 8, taille 32. La prédiction pure échoue (0 à 3 % de rappel moyen sur val).
+
+### 26.4 Résultats
+
+Moyenne [minimum ; maximum] sur 5 graines :
+
+| | Autoencodeur du pipeline | Autoencodeur + 2 informations | Transformer sans histoire | Transformer avec histoire |
+|---|---|---|---|---|
+| **Rappel moyen val (décide)** | **0,873 [0,856 ; 0,889]** | 0,863 [0,847 ; 0,890] | 0,879 [0,869 ; 0,886] | **0,639 [0,474 ; 0,791]** |
+| dos_goldeneye, val | 46,0 % | 35,9 % | 47,3 % | 10,2 % |
+| dos_hulk, val | 99,9 % | 95,7 % | 100 % | 62,6 % |
+| ftp_patator, val | 99,9 % | 100 % | 100 % | 69,6 % |
+| ssh_patator, val | 97,3 % | 100 % | 100 % | 64,2 % |
+| Rappel moyen test_connu | 0,968 | 0,899 | 0,978 | 0,645 |
+| web bruteforce | 4,3 % | 5,3 % | 5,4 % | 5,4 % |
+| web xss | 2,7 % | 2,8 % | 2,8 % | 2,8 % |
+| **bot** | 70,1 % [19,6 ; 99,5] | 48,5 % [28,3 ; 63,8] | **99,9 % [99,7 ; 100]** | 88,6 % [66,5 ; 97,3] |
+| ddos | 100 % | 99,9 % | 100 % | 91,7 % [74,5 ; 100] |
+| portscan | 100 % | 100 % | 100 % | 100 % |
+| Fausses alertes, test_inconnu | 1,4 % | 1,4 % | 1,3 % | 1,4 % |
+| Paramètres | 11 222 | 11 480 | 33 080 | 34 072 |
+| Entraînement | 1,5 min | 3,4 min | 2,6 min | 4,2 min |
+| Score d'un flux | 1,4 µs (processeur) | 1,3 µs (processeur) | 1,7 µs (carte) | 4,0 µs (carte) |
+
+**Incidents de test_inconnu, avec le RF :** les 6 attaques et les 5 machines de bot sont vues dans tous les cas.
+
+| Détecteur | Incidents sans attaque |
+|---|---|
+| Autoencodeur | 468 [430 ; 503] |
+| Transformer avec histoire (remplacer) | 433 [423 ; 456] |
+| Autoencodeur OU Transformer, seuils stricts (compléter) | 486 [466 ; 500] |
+
+### 26.5 Ce qu'il faut retenir
+
+1. **L'histoire fait baisser la détection de 0,24 sur val.** La meilleure graine avec histoire (0,791) reste sous la pire graine des autres modèles (0,847).
+2. **Pourquoi :** le passé aide le réseau à retrouver tous les flux, attaques comprises. Leurs scores se rapprochent du seuil : ftp_patator passe de 2,6 fois le seuil à 1,06 fois. **Mieux retrouver les flux ne veut pas dire mieux détecter.**
+3. **Attaques web :** aucun progrès.
+4. **Bot :** le Transformer sans histoire est très stable, celui avec histoire l'est moins. Le progrès ne vient donc pas de l'histoire.
+5. **Le Transformer sans histoire est une piste, pas un choix.** Sur val, il est à égalité avec l'autoencodeur. Le prendre parce que le test est bon serait tricher.
+6. **Compléter l'autoencodeur n'aide pas :** 0,739 sur val. Les seuils plus stricts coûtent plus que le Transformer n'apporte.
+7. **Contamination :** pas d'effet propre à l'histoire (5,5 % de fausses alertes après une attaque, contre 5,3 à 5,5 % pour les modèles sans histoire).
+8. **Sans les fenêtres,** les attaques web montent à environ 15 %, mais de 3 à 35 % selon la graine, et seulement sur les tests. Rien à conclure.
+
+### 26.6 Problèmes et corrections
+
+- **Une fuite de futur déjà présente dans le projet :** `w_conn`, `w_dst_ports`, `w_dst_hosts` et `w_rst_rate` comptent toute la minute, donc jusqu'à 60 s après le flux. Elle touche aussi le RF et l'autoencodeur. Rien n'est changé, mais **c'est à dire dans le rapport**.
+- **Un diagnostic remplacé :** masquer tout le passé ne disait rien, car 86 % du trafic normal devenait suspect aussi. Il est remplacé par « donner un passé normal pris ailleurs ».
+- **Une hypothèse non confirmée :** Claude pensait qu'une attaque répétée se rend elle-même normale. Le nouveau diagnostic ne le montre pas. La cause exacte reste ouverte.
+- **L'alerte « val trop proche du maximum » est allumée :** un gain n'aurait pas pu être prouvé. Cela n'efface pas la perte.
+- **Calcul :** 128 flux d'histoire dépassaient la mémoire de la carte, la grille s'arrête donc à 64. Les calculs sur 16 bits vont environ deux fois plus vite.
+
+### 26.7 Limites
+
+- Un seul réseau de test, petite grille, réglages choisis avec une seule graine.
+- On mesure l'effet de l'histoire, pas de l'ordre seul.
+- Un flux est décrit une fois terminé : en direct, il faudrait attendre jusqu'à 120 s.
+- Le bot de l'autoencodeur donne ici 70 % en moyenne, contre 48 à 49 % aux étapes 8 et 9 : l'ordre des flux et la version de PyTorch ont changé. L'écart confirme que ce chiffre est instable.
+- Le diagnostic du passé remplacé et celui du seuil ont été ajoutés après avoir vu val.
+
+### 26.8 Phrase pour la professeure
+
+> « Nous avons testé un Transformer qui lit les 31 connexions précédentes de la même machine. Il détecte moins bien que l'autoencodeur sur la validation (0,64 contre 0,87). Le même réseau sans cette histoire obtient 0,88 : c'est donc bien l'histoire qui fait baisser le résultat. Elle rend tout plus facile à retrouver, attaques comprises. »
+
+Cinq questions possibles avec leurs réponses sont à la fin du notebook.
+
+**Tests :** 52 au total. Dans l'environnement conda, 46 réussis et 6 sautés (XGBoost) ; ces 6 réussissent dans `~/envs/isocrates-gpu`.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Commit** de l'étape 25 par Bedis (l'étape 24 est committée : 05e3ab8).
+1. **Commit** de l'étape 26 par Bedis (l'étape 25 est committée : ffffb03).
 2. ~~Mesurer les 7 attaques de val avec l'étiquette du RF cachée ?~~ **Fait** (24.7, 10 réponses par attaque) : aucune n'est écartée.
 3. **Combien d'incidents donner aux agents ?** (ouverte depuis l'étape 11) Conseil d'après l'étape 23 : ceux du budget, donc le tri d'abord, puis v4.
 4. **Faut-il que la vérification du RF soit celle qui confirme,** quand elle existe ? Conseil : non pour l'instant, une autre preuve peut suffire.
 5. **Nouvelle date de rendu ?** Le rendu était prévu fin novembre.
 6. ~~Remplacer le RF par XGBoost ?~~ **Non** (étape 25) : la règle fixée d'avance garde le RF.
+7. ~~Remplacer ou compléter l'autoencodeur par un Transformer ?~~ **Non** (étape 26) : l'histoire fait baisser la détection sur val.
+8. **Corriger les fenêtres pour qu'elles ne regardent que le passé ?** Conseil : non maintenant, car il faudrait tout refaire, agents compris. Le citer comme limite dans le rapport.
 
 ## Prochaine étape prévue
 
-Écrire le rapport et la présentation avec le tableau final et les 4 figures du notebook 08, les 2 figures du notebook 09, et une phrase sur XGBoost (étape 25.6). L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.
+Écrire le rapport et la présentation avec le tableau final et les 4 figures du notebook 08, les 2 figures du notebook 09, une phrase sur XGBoost (étape 25.6) et une sur le Transformer (étape 26.8). L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.

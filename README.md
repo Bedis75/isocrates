@@ -12,6 +12,7 @@ Données : LYCOS-IDS2017, découpage temporel. L'évaluation complète est dans 
 
 - **Détection.** Random Forest pour les attaques connues (macro-F1 0,957), autoencodeur pour les inconnues : il voit presque tout le portscan et le DDoS, mais presque aucun flux des attaques web.
 - **Pourquoi pas XGBoost ?** Testé avec 5 graines (`notebooks/03b_xgboost_vs_rf.ipynb`) : macro-F1 de 0,954 contre 0,972 pour le Random Forest sur la validation, égalité sur le test connu. Le Random Forest est gardé.
+- **Et un Transformer ?** Testé pour lire la suite des flux d'une machine (`notebooks/04d_transformer_sequences.ipynb`) : rappel moyen de 0,64 contre 0,87 pour l'autoencodeur sur la validation. Le même réseau sans l'histoire obtient 0,88 : l'histoire n'aide pas. L'autoencodeur est gardé.
 - **Tri.** Sur jeudi et vendredi, 655 443 flux donnent 487 incidents. Le tri en fait lire 185 et garde les 13 attaques.
 - **Agents.** Test final sur 50 incidents, aucune attaque perdue :
 
@@ -32,6 +33,7 @@ Données : LYCOS-IDS2017, découpage temporel. L'évaluation complète est dans 
 - **Stabilité mesurée sur 7 attaques connues du Random Forest :** cacher leur étiquette imite une attaque inconnue, mais n'en est pas vraiment une.
 - **Écarts non prouvés :** l'avantage de l'Enquêteur sur le LLM sans outils peut venir du hasard.
 - **Beaucoup de fausses alertes :** 93 % des incidents gardés par le tri.
+- **Un peu de futur dans 4 colonnes :** les comptages par minute incluent jusqu'à 60 s après le flux, pour tous les modèles.
 - **Un seul réseau de test,** et aucun analyste n'a essayé l'interface.
 - **Pas de comparaison avec un LLM seul :** toutes les versions reçoivent les incidents préparés par le ML.
 
@@ -76,11 +78,12 @@ Dans l'environnement `isocrates`, les 6 tests de XGBoost sont sautés. Pour les 
 ~/envs/isocrates-gpu/bin/python -m unittest tests.test_boosting
 ```
 
-## Second environnement (XGBoost)
+## Second environnement (XGBoost et carte graphique)
 
-Le notebook 03b a besoin de XGBoost, absent de l'environnement `isocrates`. Il s'exécute avec `~/envs/isocrates-gpu`, dont les versions sont dans `requirements-gpu.txt`. Tout le reste du projet utilise `isocrates`.
+Le notebook 03b a besoin de XGBoost, et le notebook 04d de la carte graphique. Ils s'exécutent avec `~/envs/isocrates-gpu`, dont les versions sont dans `requirements-gpu.txt`. Tout le reste du projet utilise `isocrates`.
 
 ```bash
 cd notebooks
 PATH=~/envs/isocrates-gpu/bin:$PATH jupyter nbconvert --to notebook --execute --inplace 03b_xgboost_vs_rf.ipynb
+PATH=~/envs/isocrates-gpu/bin:$PATH jupyter nbconvert --to notebook --execute --inplace 04d_transformer_sequences.ipynb
 ```

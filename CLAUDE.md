@@ -48,7 +48,7 @@ Flux réseau (LYCOS-IDS2017)
 
 ### Comparaisons prévues (demandées par la professeure)
 - Random Forest **vs** MLP (attaques connues) ; et **vs** XGBoost (étape 25, demandé par Bedis)
-- Autoencodeur **vs** Isolation Forest (attaques inconnues)
+- Autoencodeur **vs** Isolation Forest (attaques inconnues) ; et **vs** Transformer sur les séquences de flux (étape 26, demandé par Bedis)
 - Agents **avec vs sans** le label transmis par le RF
 
 ## 3. Données : LYCOS-IDS2017 (état actuel)
@@ -124,6 +124,7 @@ Notebooks prévus :
 - `04_anomalies_ae_if.ipynb` : autoencodeur vs Isolation Forest, seuil au 99e percentile de val
 - `04b_verification_mlp.ipynb` : le MLP triche-t-il ? Colonnes décisives, retrait de colonnes, stabilité sur 5 graines
 - `04c_fenetres_rf_ae.ipynb` : dépendance du RF et de l'autoencodeur aux fenêtres, 5 graines
+- `04d_transformer_sequences.ipynb` : Transformer qui lit la suite des flux d'une machine, contre l'autoencodeur, 5 graines, décision sur val (s'exécute avec `~/envs/isocrates-gpu`, carte graphique)
 - `05_fusion_incidents.ipynb` : fusion des scores, regroupement en incidents JSON
 - `05b_priorisation_incidents.ipynb` : ordre de lecture des incidents et budget, choisis sur val
 - `06_rag_attack.ipynb` : bases ATT&CK, mitigations, D3FEND dans ChromaDB + BM25
@@ -141,7 +142,7 @@ Notebooks prévus :
 
 - Windows + **WSL2 Ubuntu-24.04**, projet dans `~/dev/isocrates`
 - Conda, environnement **`isocrates`**, Python 3.11 (environnement principal)
-- Second environnement **`~/envs/isocrates-gpu`** (versions dans `requirements-gpu.txt`) : xgboost-cpu 3.2.0, shap 0.51.0, torch 2.14.1 avec carte graphique, sans seaborn. Sert au notebook 03b et à `tests/test_boosting.py`. Ne pas installer xgboost dans l'environnement conda
+- Second environnement **`~/envs/isocrates-gpu`** (versions dans `requirements-gpu.txt`) : xgboost-cpu 3.2.0, shap 0.51.0, torch 2.14.1 avec carte graphique, sans seaborn. Sert aux notebooks 03b et 04d et à `tests/test_boosting.py`. Ne pas installer xgboost dans l'environnement conda
 - Installé : pandas, pyarrow, numpy, scikit-learn, shap, matplotlib, seaborn, jupyter, tqdm, python-dotenv, torch 2.15 (version CPU), chromadb, rank-bm25, sentence-transformers, anthropic, langgraph, streamlit 1.69.0
 - RAM : 9,7 Go (+ 8 Go de swap) → charger un jour à la fois si besoin, `float32` pour les caractéristiques (jamais pour `timestamp`)
 - Connexion 4G limitée : prévenir avant tout gros téléchargement
@@ -219,7 +220,10 @@ Fait :
 - [x] **Stabilité de l'Enquêteur v4** (étape 24, `09_stabilite_enqueteur.ipynb`, `src/isocrates/agents/repeat.py`, règles et décisions dans `eval/*stabilite_v4*.json`), val, 0,6808 $ en tout (total du projet 1,2177 $). Étiquette visible : 5 réponses sur 67 incidents, 20 sur les 7 attaques : **0 attaque écartée** (0 sur 7 : 0 à 35 %), mais le tri change pour **17 fausses alertes sur 60** ; à lire sur 47 : 17 à 20 (moyenne 18,8). Le RF nomme les 7 attaques de val et la consigne interdit alors de les écarter, d'où un **complément décidé après coup : étiquette cachée, 10 réponses par attaque, 0 écartée aussi** (0 sur 7 : 0 à 35 % ; « attaque » 31 fois sur 70, contre 36 visible). **Limite principale :** cacher l'étiquette imite une attaque inconnue du RF, mais n'en est pas une ; le « 0 sur 13 » du test final est plus crédible, pas prouvé. Vote et règle prudente : pistes seulement, pipeline inchangé. **Mesure unique, aucun réglage après.** 34 tests
 - [x] Commit de l'étape 24 (05e3ab8)
 - [x] **XGBoost contre RF** (étape 25, `03b_xgboost_vs_rf.ipynb`, `src/isocrates/ml/boosting.py`, règles et décision dans `eval/*xgboost_vs_rf*.json`), 0 $. **Le RF est gardé** : macro-F1 val sans heartbleed, 5 graines, 0,972 [0,970 ; 0,973] contre 0,954 [0,947 ; 0,964]. L'écart vient presque seulement de dos_goldeneye (0,003 sans lui) ; égalité sur test_connu (0,954 contre 0,947). XGBoost dépend beaucoup des fenêtres sur les attaques inconnues. Ne pas dire « XGBoost est mauvais ». Pipeline inchangé. 40 tests, dont 6 sautés sans xgboost
-- [ ] Commit de l'étape 25 par Bedis
+- [x] Commit de l'étape 25 (ffffb03)
+- [x] **Transformer sur les séquences de flux** (étape 26, `04d_transformer_sequences.ipynb`, `src/isocrates/ml/sequences.py`, règles et décision dans `eval/*transformer_sequences*.json`), 0 $. **L'autoencodeur est gardé** : rappel moyen val, 5 graines, 0,639 [0,474 ; 0,791] avec 31 flux d'histoire, contre 0,873 [0,856 ; 0,889] pour l'autoencodeur et 0,879 [0,869 ; 0,886] pour le même Transformer **sans** histoire. L'histoire fait donc baisser la détection. Attaques web : aucun progrès (5,4 % et 2,8 %). Le Transformer sans histoire voit 99,9 % du bot, mais ce chiffre vient du test : **ne pas le choisir pour cela**. **Mesure unique, aucun réglage après.** 52 tests, dont 6 sautés sans xgboost
+- **Limite à citer dans le rapport :** les 4 colonnes de fenêtre comptent toute la minute, donc jusqu'à 60 s de futur, pour tous les modèles
+- [ ] Commit de l'étape 26 par Bedis
 - [ ] Rapport et présentation
 
 ## 10. Références clés

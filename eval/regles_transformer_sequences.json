@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-29",
+  "ecrit": "Avant tout entraînement complet. Essais faits avant : mesures de vitesse sur une petite partie du trafic normal de train et sur des données inventées. Aucun score de détection n'a été regardé.",
+  "question": "Lire la suite des flux d'une machine aide-t-il à repérer des attaques, par rapport à l'autoencodeur qui juge un flux à la fois ?",
+  "honnetete": "L'idée vient de résultats vus sur test_inconnu (attaques web ratées, bot instable). Les deux tests ont déjà servi au projet. Ils décrivent, ils ne prouvent pas.",
+  "donnees": {
+    "entrainement": "trafic normal de train seulement ; les attaques sont retirées avant de construire l'histoire",
+    "meilleure_epoque": "erreur la plus basse sur le trafic normal de val",
+    "seuil": "99e percentile du trafic normal de val",
+    "histoire": "flux précédents de la même IP source, même journée, même ensemble. En val et en test, l'histoire contient tous les flux, attaques comprises, comme en vrai",
+    "interdit_pour_choisir": "test_connu et test_inconnu"
+  },
+  "informations_en_plus": ["temps depuis le flux précédent", "même machine contactée que le flux précédent"],
+  "transformer": {
+    "goulot": "le flux courant est résumé en 8 nombres, puis complété par le passé, qui ne passe pas dans le goulot. Si le passé passait aussi dans le goulot, il ne pourrait pas aider : la sortie ne verrait que le résumé, et le meilleur résumé dépend du seul flux courant",
+    "prediction": "le flux courant est caché et deviné depuis le passé",
+    "fixes": {"couches": 2, "tetes": 4, "epoques": 20, "lot": 1024, "taux": 0.001, "dropout": 0}
+  },
+  "critere": "rappel moyen des attaques de val sans heartbleed (notebook 04)",
+  "grille_transformer": {"length": [8, 32, 64], "latent_size": [8, 0], "size": [32, 64], "essais": 12, "note": "latent_size 0 = prédiction ; length = flux courant compris"},
+  "grille_autoencodeur_plus": {"latent_size": [4, 8, 16, 32], "epochs": [20, 40], "essais": 8, "note": "autoencodeur avec les 2 informations en plus. L'autoencodeur du pipeline a déjà eu 3 essais au notebook 04"},
+  "egalite_dans_une_grille": "On garde la première ligne.",
+  "graines": {"choix_des_reglages": 0, "comparaison": [0, 1, 2, 3, 4]},
+  "modeles_compares": {
+    "AE pipeline": "78 colonnes, goulot 8, 20 époques, réglages du notebook 04, réentraîné avec 5 graines",
+    "AE plus": "80 colonnes, meilleur réglage de sa grille",
+    "TR sans histoire": "le Transformer retenu, même taille, longueur 1",
+    "TR avec histoire": "le Transformer retenu"
+  },
+  "si_prediction_retenue": "Sans histoire, la prédiction n'a plus aucune information : elle devine toujours la même chose. On ajoute alors le même réseau en mode goulot, longueur 1, comme second contrôle.",
+  "decision": {
+    "meilleur": "gain > variation ET aucune attaque perdue",
+    "gain": "différence des moyennes du critère sur 5 graines",
+    "variation": "le plus grand écart maximum - minimum entre graines, des deux modèles comparés",
+    "perte_nette_par_attaque": 0.05,
+    "transformer_gagne": "TR avec histoire est meilleur que AE pipeline ET que AE plus",
+    "histoire_aide": "TR avec histoire est meilleur que TR sans histoire",
+    "val_trop_proche_du_maximum": "si 1 - moyenne de la référence <= variation, le gain exigé est impossible à atteindre. On écrit alors « val ne permet pas de départager », et non « égalité ». L'autoencodeur, plus simple, est gardé",
+    "critere_secondaire": "même règle avec un seuil plus strict (99,9e percentile du trafic normal de val), donc plus loin du maximum. C'est un indice, il ne change pas la décision"
+  },
+  "combinaison": {
+    "regle": "autoencodeur du pipeline OU Transformer avec histoire, chacun avec son 99,5e percentile sur le trafic normal de val, même graine",
+    "controle": "fausses alertes totales de val entre 0,5 et 1,2 %"
+  },
+  "tests": "Mesurés une seule fois, après l'écriture de eval/transformer_sequences_decision.json. Aucun réglage après.",
+  "questions_test_inconnu": {
+    "1": "attaques web : la part détectée (bruteforce, xss) augmente-t-elle ?",
+    "2": "bot : la moyenne augmente-t-elle, et l'écart entre graines diminue-t-il ?",
+    "lecture": "même règle que sur val : un écart plus petit que la variation entre graines ne permet pas de conclure"
+  },
+  "diagnostics_annonces": {
+    "sans_fenetres": "w_conn, w_dst_ports, w_dst_hosts et w_rst_rate sont calculées sur toute la minute : elles contiennent jusqu'à 60 s de futur, pour tous les modèles du projet. On réentraîne AE plus, TR sans histoire et TR avec histoire sans elles, 5 graines. Là, aucune colonne calculée sur d'autres flux ne regarde le futur",
+    "peu_d_histoire": "résultats à part selon le nombre de flux précédents disponibles",
+    "contamination": "fausses alertes sur les flux normaux qui ont au moins une attaque dans leur histoire, comparées aux autres modèles sur les mêmes flux",
+    "incidents": "fusion existante (fusion.py), RF inchangé : remplacer, compléter"
+  },
+  "si_le_transformer_gagne": "Enregistré sous un nouveau nom, pas branché.",
+  "calcul": "0 dollar, aucun appel au LLM"
+}

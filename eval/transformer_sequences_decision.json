@@ -1,0 +1,84 @@
+{
+  "reglages_transformer": {
+    "length": 32,
+    "latent_size": 8,
+    "size": 32,
+    "epochs": 20
+  },
+  "reglages_autoencodeur_plus": {
+    "latent_size": 8,
+    "epochs": 40
+  },
+  "comparaisons": {
+    "AE pipeline": {
+      "gain": -0.23391394776611696,
+      "variation": 0.3169884690907661,
+      "attaques_perdues": [
+        "dos_goldeneye",
+        "dos_hulk",
+        "ftp_patator",
+        "ssh_patator"
+      ],
+      "val_trop_proche_du_maximum": true,
+      "meilleur": false
+    },
+    "AE plus": {
+      "gain": -0.22429256995223235,
+      "variation": 0.3169884690907661,
+      "attaques_perdues": [
+        "dos_goldeneye",
+        "dos_hulk",
+        "dos_slowhttptest",
+        "ftp_patator",
+        "ssh_patator"
+      ],
+      "val_trop_proche_du_maximum": true,
+      "meilleur": false
+    },
+    "TR sans histoire": {
+      "gain": -0.240025804129411,
+      "variation": 0.3169884690907661,
+      "attaques_perdues": [
+        "dos_goldeneye",
+        "dos_hulk",
+        "ftp_patator",
+        "ssh_patator"
+      ],
+      "val_trop_proche_du_maximum": true,
+      "meilleur": false
+    }
+  },
+  "indice_seuil_strict": {
+    "AE pipeline": {
+      "gain": 0.012448195845323945,
+      "variation": 0.11082303927740159,
+      "attaques_perdues": [],
+      "val_trop_proche_du_maximum": false,
+      "meilleur": false
+    },
+    "AE plus": {
+      "gain": -0.02313057512716854,
+      "variation": 0.11583591467284296,
+      "attaques_perdues": [
+        "dos_slowloris",
+        "ftp_patator"
+      ],
+      "val_trop_proche_du_maximum": false,
+      "meilleur": false
+    },
+    "TR sans histoire": {
+      "gain": -0.15203601875759298,
+      "variation": 0.35608819755015164,
+      "attaques_perdues": [
+        "dos_slowloris",
+        "ftp_patator",
+        "ssh_patator"
+      ],
+      "val_trop_proche_du_maximum": false,
+      "meilleur": false
+    }
+  },
+  "transformer_gagne": false,
+  "histoire_aide": false,
+  "ecrite_le": "2026-12-29 01:58:33"
+}

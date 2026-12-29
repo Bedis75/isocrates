@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>isocrates, écran analyste</title>
+<link rel="icon" href="/static/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="logo">isocrates<span id="etat"></span></div>
+  <a class="b vers-assistant" href="#assistant">Poser une question</a>
+  <button class="b" id="adresses" type="button" aria-pressed="false">Afficher les adresses</button>
+  <button class="b" id="look" type="button">Mode nuit</button>
+  <label class="vitesse" id="zone-vitesse" hidden>Vitesse
+    <select id="vitesse"><option value="3000">lente</option><option value="1200" selected>normale</option><option value="350">rapide</option></select>
+  </label>
+  <button class="b" id="tout" type="button" hidden>Tout afficher</button>
+  <button class="b p" id="play" type="button">Rejouer les trois jours</button>
+</header>
+<p class="bandeau demo" id="demo" hidden></p>
+<p class="bandeau alerte" id="abime" role="alert" hidden></p>
+<p class="bandeau" id="message" role="status" aria-live="polite" hidden></p>
+
+<section class="frise" aria-label="Frise des incidents">
+  <svg id="temps" role="img" aria-label="Incidents arrivés, sur trois jours. Une barre haute est plus prioritaire."></svg>
+  <div class="filtres" id="filtres" role="group" aria-label="Filtrer les cas"></div>
+</section>
+
+<main>
+  <nav id="liste" aria-label="Incidents, du plus prioritaire au moins prioritaire"></nav>
+  <article class="cas" id="cas" aria-live="off"></article>
+  <aside id="assistant" aria-label="Assistant">
+    <h2>Assistant</h2>
+    <div id="fil" aria-live="polite" tabindex="0" role="log" aria-label="Questions et réponses"></div>
+    <div class="sug" id="sug"></div>
+    <form id="form">
+      <input id="question" aria-label="Votre question" placeholder="Posez une question" autocomplete="off" maxlength="500">
+      <button class="b p" id="envoyer" type="submit">Envoyer</button>
+    </form>
+  </aside>
+</main>
+<footer>Rejeu d'incidents choisis pour la démonstration, pas une vraie journée complète. Le système n'exécute aucune action : il note vos décisions.
+Clavier : J et K, ou les flèches gauche et droite, pour changer de cas.</footer>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Environnement principal : conda « isocrates » (Python 3.11.15). Versions relevées avec pip list le 29 décembre 2026.
+# Second environnement (XGBoost, carte graphique) : voir requirements-gpu.txt
+pandas==3.0.6
+numpy==2.4.6
+pyarrow==26.0.0
+scikit-learn==1.9.1
+shap==0.51.0
+matplotlib==3.11.2
+seaborn==0.13.2
+tqdm==4.70.1
+jupyter==1.1.1
+nbconvert==7.17.2
+# torch 2.15.0, version CPU : https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+# recherche documentaire et agents
+chromadb==1.5.9
+rank-bm25==0.2.2
+sentence-transformers==6.3.0
+anthropic==2.25.0
+langgraph==1.3.6
+pydantic==2.14.4
+python-dotenv==1.2.4
+# écrans : Streamlit (étape 22) et interface web (étape 29). uvicorn était déjà installé
+streamlit==1.69.0
+fastapi==0.170.1
+uvicorn==0.58.0

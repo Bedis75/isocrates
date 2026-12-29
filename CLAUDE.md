@@ -42,9 +42,9 @@ Flux réseau (LYCOS-IDS2017)
   │
   ▼
 3 · HUMAIN (décider)
-  └─ Streamlit : l'analyste valide ou rejette chaque action ; tout est journalisé.
+  └─ Interface web (étape 29 ; Streamlit reste le plan B) : l'analyste valide ou rejette chaque action ; tout est journalisé.
      AUCUNE action n'est exécutée automatiquement.
-     Un assistant répond à ses questions (outils en lecture seule, étape 27).
+     Un assistant répond à ses questions (outils en lecture seule, étapes 27 et 28).
 ```
 
 ### Comparaisons prévues (demandées par la professeure)
@@ -139,13 +139,15 @@ Notebooks prévus :
 - `08_evaluation.ipynb` : évaluation finale : ML seul, ML + LLM sans outils, ML + Enquêteur v4, avec et sans le tri, et les comparaisons demandées. **Pas de vrai « LLM seul »** : la version a) reçoit déjà les incidents du ML
 - `09_stabilite_enqueteur.ipynb` : l'Enquêteur v4 donne-t-il toujours la même réponse ? (val, 5 à 20 réponses par incident ; puis les 7 attaques avec l'étiquette du RF cachée, 10 réponses)
 - `10_assistant_analyste.ipynb` : l'assistant de l'écran Streamlit et sa mémoire des décisions, 10 questions de mise au point puis 30 mesurées une fois
+- `10b_assistant_corrige.ipynb` : l'assistant corrigé (genre des éléments, listes complètes), 20 questions nouvelles mesurées une fois
+- (étape 29 : interface web, sans notebook ; tests dans `tests/test_web.py`)
 
 ## 7. Environnement
 
 - Windows + **WSL2 Ubuntu-24.04**, projet dans `~/dev/isocrates`
 - Conda, environnement **`isocrates`**, Python 3.11 (environnement principal)
 - Second environnement **`~/envs/isocrates-gpu`** (versions dans `requirements-gpu.txt`) : xgboost-cpu 3.2.0, shap 0.51.0, torch 2.14.1 avec carte graphique, sans seaborn. Sert aux notebooks 03b et 04d et à `tests/test_boosting.py`. Ne pas installer xgboost dans l'environnement conda
-- Installé : pandas, pyarrow, numpy, scikit-learn, shap, matplotlib, seaborn, jupyter, tqdm, python-dotenv, torch 2.15 (version CPU), chromadb, rank-bm25, sentence-transformers, anthropic, langgraph, streamlit 1.69.0
+- Installé : pandas, pyarrow, numpy, scikit-learn, shap, matplotlib, seaborn, jupyter, tqdm, python-dotenv, torch 2.15 (version CPU), chromadb, rank-bm25, sentence-transformers, anthropic, langgraph, streamlit 1.69.0, fastapi 0.170.1 (versions dans `requirements.txt`)
 - RAM : 9,7 Go (+ 8 Go de swap) → charger un jour à la fois si besoin, `float32` pour les caractéristiques (jamais pour `timestamp`)
 - Connexion 4G limitée : prévenir avant tout gros téléchargement
 - `.gitignore` exclut `data/`, `*.csv`, `*.parquet`, modèles, `.env`
@@ -226,8 +228,11 @@ Fait :
 - [x] **Transformer sur les séquences de flux** (étape 26, `04d_transformer_sequences.ipynb`, `src/isocrates/ml/sequences.py`, règles et décision dans `eval/*transformer_sequences*.json`), 0 $. **L'autoencodeur est gardé** : rappel moyen val, 5 graines, 0,639 [0,474 ; 0,791] avec 31 flux d'histoire, contre 0,873 [0,856 ; 0,889] pour l'autoencodeur et 0,879 [0,869 ; 0,886] pour le même Transformer **sans** histoire. L'histoire fait donc baisser la détection. Attaques web : aucun progrès (5,4 % et 2,8 %). Le Transformer sans histoire voit 99,9 % du bot, mais ce chiffre vient du test : **ne pas le choisir pour cela**. **Mesure unique, aucun réglage après.** 52 tests, dont 6 sautés sans xgboost
 - **Limite à citer dans le rapport :** les 4 colonnes de fenêtre comptent toute la minute, donc jusqu'à 60 s de futur, pour tous les modèles
 - [x] Commit de l'étape 26 (a6b7e35)
-- [x] **Assistant de l'analyste** (étape 27, `10_assistant_analyste.ipynb`, `src/isocrates/app/assistant*.py`, règles, questions et résultats dans `eval/*assistant*.json`), 0,1028 $ (total du projet 1,3205 $). Il répond en français avec 6 outils en lecture seule, le code contrôle chaque cas et nombre cité, et la mémoire retrouve au plus 3 cas déjà conclus par l'analyste. Mesure unique : **28 réponses justes sur 28 selon le code (88 à 100 %)**, 2 à juger par Bedis, 0 nombre inventé, 0 ordre accepté. **Mais 1 défaut grave trouvé à la relecture (B14 : deux actions appelées « vérifications »), donc le critère « 0 défaut grave » n'est pas tenu.** Avec ou sans mémoire : 7 contre 6 sur 7, non prouvé, mais deux fois moins cher. **Consigne, outils, contrôle et masquage gelés (empreintes dans les résultats) : ne pas modifier `assistant.py`, `assistant_tools.py`, `assistant_check.py`, `assistant_mask.py` sans nouvelle mesure.** Décisions fictives des essais : jamais dans `decisions.jsonl`. 77 tests, dont 6 sautés sans xgboost
-- [ ] Commit de l'étape 27 par Bedis
+- [x] **Assistant de l'analyste** (étape 27, `10_assistant_analyste.ipynb`, `src/isocrates/app/assistant*.py`, règles, questions et résultats dans `eval/*assistant*.json`), 0,1028 $ (total du projet 1,3205 $). Il répond en français avec 6 outils en lecture seule, le code contrôle chaque cas et nombre cité, et la mémoire retrouve au plus 3 cas déjà conclus par l'analyste. Mesure unique : **28 réponses justes sur 28 selon le code (88 à 100 %)**, 2 à juger par Bedis, 0 nombre inventé, 0 ordre accepté. **Mais 1 défaut grave trouvé à la relecture (B14 : deux actions appelées « vérifications »), donc le critère « 0 défaut grave » n'est pas tenu.** Avec ou sans mémoire : 7 contre 6 sur 7, non prouvé, mais deux fois moins cher. Consigne, outils et contrôle ont été modifiés après cette mesure, à l'étape 28. Décisions fictives des essais : jamais dans `decisions.jsonl`. 77 tests, dont 6 sautés sans xgboost
+- [x] Commit de l'étape 27 (62feac1)
+- [x] **Assistant corrigé** (étape 28, `10b_assistant_corrige.ipynb`, `assistant_elements.py`, `assistant_eval_28.py`, `eval/*assistant*_28.json`), 0,0506 $. Le code contrôle le genre (action ou vérification) et l'état de chaque élément E cité, et l'outil donne tous les numéros d'une liste. Mesure unique, 20 questions nouvelles : les deux défauts visés (B14, B07) n'apparaissent plus, 17 justes sur 20 selon le code. **Mais 2 autres défauts graves à la relecture (D01 : attribue à l'IA une décision de l'analyste ; D09 : généralise 12 cas à 31) : l'assistant n'est toujours pas validé.** **5 fichiers gelés : ne pas modifier `assistant.py`, `assistant_tools.py`, `assistant_check.py`, `assistant_elements.py`, `assistant_mask.py` sans nouvelle mesure**
+- [x] **Interface web** (étape 29, `src/isocrates/web/` : `server.py`, `view.py`, `static/`), FastAPI, port 8600, 127.0.0.1 seulement, sans internet sauf l'assistant. Aucune règle en JavaScript : tout vient de `logic.py`. Tout texte passe par `textContent` (jamais `innerHTML`), CSP stricte, `Host` et `Origin` vérifiés, décision sur un état périmé refusée, cas futurs jamais envoyés. À l'écran, un seul nom par machine (`machine_07`, celui de l'assistant). Streamlit reste le plan B. 104 tests, dont 6 sautés sans xgboost. Total du projet : 1,3732 $
+- [ ] Commits des étapes 28 et 29 par Bedis
 - [ ] Rapport et présentation
 
 ## 10. Références clés

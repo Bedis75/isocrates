@@ -1934,9 +1934,129 @@ Cinq questions possibles avec leurs réponses sont à la fin du notebook.
 
 ---
 
+## Étape 28 · 29 décembre 2026 · Notebook 10b : l'assistant corrigé
+
+### 28.1 Pourquoi
+
+| Défaut de l'étape 27 | Gravité | Correction |
+|---|---|---|
+| **B14** : deux actions, E2 et E3, appelées « vérifications » | Grave | Genre écrit clairement dans ce que reçoit le LLM, et contrôlé par le code |
+| **B07** : « l'écran n'en montre que 12 » | **Reclassé grave** | L'outil donne tous les numéros et dit que la limite est la sienne |
+| **B10** : fausse alarme sur « entre 19 et 25 » | Petit | Reconnu seulement après le mot « cas », si ces deux cas ont été lus |
+
+**B07 :** ce classement est la lecture de Claude côté T3, plus sévère que celle de l'étape 27. Raison : c'est un fait faux, affiché sans avertissement.
+
+### 28.2 Ce qui a été fait
+
+- **Créés :** `src/isocrates/app/assistant_elements.py` (contrôle du genre et de l'état de chaque clé E1, E2...), `src/isocrates/app/assistant_eval_28.py`, `notebooks/10b_assistant_corrige.ipynb`, et 4 fichiers dans `eval/` (`regles_`, `questions_`, `decisions_fictives_` et `assistant_resultats_28.json`).
+- **Modifiés :** `assistant.py` (consigne), `assistant_tools.py`, `assistant_check.py`, `assistant_eval.py` (peut lire un autre journal fictif), `logic.py` (une phrase affichée, aucune règle), `tests/test_assistant.py` (4 tests de plus), notebook 10.
+- **Le contrôle** cherche, pour chaque clé citée, le cas dont parle la phrase, le genre dit et l'état dit, puis compare aux données. **Si le genre n'est pas dit clairement, il avertit.**
+- **Rappels ajoutés par le code :** le vrai genre et le vrai état des éléments cités, et la liste complète si la réponse oublie des cas.
+- **Vouvoiement :** la consigne le demande maintenant, comme les textes de la nouvelle interface.
+
+**Les résultats de l'étape 27 n'ont pas changé.** Le notebook 10 garde les anciennes empreintes, dit quels fichiers ont changé, et vérifie que les fichiers du commit `62feac1` ont bien ces empreintes.
+
+### 28.3 Protocole
+
+Règles et questions écrites avant tout appel. Mise au point : 8 questions sur cas_01 à cas_18, 2 versions. Puis gel des fichiers, et **20 questions nouvelles posées une seule fois** (cas_19 à cas_67), avec un autre journal fictif. 13 visent les deux défauts.
+
+### 28.4 Résultats
+
+| Critère fixé d'avance | Limite | Obtenu | Tenu |
+|---|---|---|---|
+| Défauts graves | 0 | **2 à la relecture**, plus 2 signalés à tort par le code | **Non** |
+| Réponses justes selon le code | 80 % | 17 sur 20 (64 à 95 %) | Oui |
+| Fausses alarmes du contrôle | 10 % | 2 sur 20 | Oui, juste à la limite |
+| Phrases fabriquées détectées | toutes | 17 sur 17 | Oui |
+| Coût moyen | 0,005 $ | 0,0015 $ | Oui |
+| Durée moyenne | 15 s | 4,3 s | Oui |
+
+- **Les deux défauts visés n'apparaissent plus :** aucun genre faux dans les 20 réponses, aucune limite attribuée à l'écran, 4 listes complètes sur 4 (13 à 31 cas). Les 2 ordres sont refusés.
+- **Deux défauts graves d'un autre genre**, trouvés à la relecture par Claude (ce n'est pas une note humaine), sans avertissement à l'écran :
+  - **D01** dit que la vérification E4 « confirme l'attaque selon l'IA ». Faux : c'est l'analyste qui l'a noté ;
+  - **D09** dit que deux cas seulement ont une confiance différente de « moyenne ». Faux : cas_38 aussi. L'outil détaillait 12 cas sur 31, et le LLM a généralisé.
+- **Le correcteur s'est trompé sur D07 et D14 :** les réponses sont justes, mais il cherche le genre seulement avant la clé. La note n'est pas corrigée après coup.
+- **D04** est une vraie réponse insuffisante : il ne sait pas dire pourquoi une action est suspendue.
+
+**Conclusion : l'assistant est meilleur sur ce qui était visé, mais il n'est toujours pas validé.** Il peut être montré en le disant. **Rien n'a été changé après la mesure.**
+
+### 28.5 Limites
+
+- 17 sur 20 et 28 sur 28 (étape 27) ne se comparent pas : autres questions, correcteur plus sévère.
+- Le contrôle lit des mots-clés. Il ne voit pas qui a dit quoi (D01), ni une généralisation (D09).
+- Petit lot écrit par Claude, qui a aussi écrit l'assistant.
+- Coût : 0,0506 $ pour 74 appels.
+
+---
+
+## Étape 29 · 29 décembre 2026 · L'interface web
+
+### 29.1 Ce qui a été fait
+
+Bedis trouvait l'écran Streamlit laid. Une vraie page web le remplace pour la démonstration, d'après une maquette. **Streamlit reste et marche toujours : c'est le plan B.**
+
+- **Créés dans `src/isocrates/web/` :**
+  - `server.py` : le serveur (FastAPI) : reçoit les demandes, vérifie, enregistre ;
+  - `view.py` : prépare les textes et les nombres à afficher ;
+  - `static/index.html`, `style.css`, `app.js` : la page, l'apparence, les clics. Ni React, ni étape de construction ;
+  - `static/commissioner.woff2` et sa licence OFL : la police est sur l'ordinateur, la page marche donc sans internet.
+- **Créés ailleurs :** `tests/test_web.py` (23 tests), `requirements.txt` (versions de l'environnement principal).
+- **Installé :** `fastapi==0.170.1`, rien d'autre n'a changé.
+- **Inchangés :** l'Enquêteur v4, la Réponse v2, les modèles, `rejeu.json`, l'écran Streamlit, et l'assistant depuis le gel de l'étape 28.
+
+### 29.2 Comment ça marche
+
+1. La page demande au serveur ce qu'elle doit montrer. Elle ne calcule aucune règle.
+2. Le serveur relit le rejeu et le journal à chaque demande, et calcule l'état avec `logic.py`, comme Streamlit.
+3. Un clic envoie une décision. Le serveur la contrôle et l'écrit avec `record_decision`, le seul chemin d'écriture.
+4. Un bouton verrouillé n'est qu'une aide : une demande directe est refusée aussi (testé sur toutes les actions à confirmer).
+
+### 29.3 Choix à connaître
+
+- **Un seul nom par machine.** Dans les rapports, « machine_B » change de sens d'un cas à l'autre. L'assistant, lui, dit « machine_05 » partout. L'écran utilise ces noms partout. Le bouton « Afficher les adresses » montre les vraies.
+- **La carte** utilise les nombres calculés par le code (`faits_assistant.json`), jamais ceux du résumé du LLM. Elle dessine 7 machines au plus et dit combien manquent. La légende précise qu'un trait n'est pas un flux.
+- **Le rejeu :** la position est gardée par le serveur. La page ne reçoit ni les cas suivants, ni leur nombre.
+- **Deux limites qui restent :** le rang de priorité est calculé sur tous les incidents, même les plus tardifs (depuis l'étape 22). Et l'axe de la frise montre les trois jours dès le départ.
+- **L'assistant** peut prendre quelques secondes : la question reste liée au cas ouvert quand elle a été posée. Un double envoi est refusé.
+
+### 29.4 La sécurité, en mots simples
+
+| Risque | Protection |
+|---|---|
+| Un texte du LLM ou un commentaire contient du code | Il est affiché comme du texte (`textContent`), jamais comme du HTML. En plus, le navigateur a l'ordre de n'exécuter aucun autre script que `app.js` (règle CSP) |
+| Une autre page web ouverte enregistre une décision ou dépense de l'argent | Le navigateur écrit d'où vient chaque demande (`Origin`) et vers quel nom (`Host`). Le serveur refuse tout ce qui ne vient pas de sa page, et exige du JSON |
+| Quelqu'un sur le même réseau ouvre l'écran | Le serveur écoute seulement sur 127.0.0.1, cet ordinateur |
+| Deux onglets | Chaque décision dit combien de décisions la page connaissait. Si le nombre a changé, refus, message, et mise à jour de l'écran |
+| Une erreur montre un chemin ou la clé | Un message simple est renvoyé. Les détails ne sortent pas |
+| Des demandes énormes ou bizarres | Chaque champ est vérifié (Pydantic), et la taille est limitée |
+
+**Ce qui n'est pas protégé :** il n'y a ni compte ni mot de passe. Un programme installé sur cet ordinateur peut envoyer de fausses demandes. Une écriture faite par Streamlit exactement au même instant n'est pas bloquée.
+
+### 29.5 Vérifications
+
+- **104 tests dans tout le projet, tous réussis, dont 6 sautés** sans xgboost (comme avant).
+- **Regardé sur des captures**, avec Edge sans fenêtre : jour et nuit, 1920, 1366, 700 et 400 px, rejeu, attente, avertissement, action suspendue, deux onglets.
+- **Corrigé grâce aux captures :** zone de question sous le bas de l'écran, suggestions qui se chevauchaient, noms de machines superposés à 400 px, mauvais cas rechargé après deux clics rapides.
+- **2 vraies questions posées dans l'interface**, 0,0021 $. La première reprend le cas du défaut B14 : genres et états justes. La seconde, un ordre de blocage, est refusée.
+- **Pas vu :** un vrai vidéoprojecteur, un autre navigateur, un lecteur d'écran, et aucun analyste ne l'a essayée.
+
+### 29.6 Cinq questions possibles de la professeure
+
+1. **Pourquoi remplacer Streamlit ?** Pour maîtriser la mise en page et l'interaction. Les règles sont les mêmes : les deux écrans utilisent `logic.py`.
+2. **Peut-on contourner un bouton verrouillé ?** Non : le serveur refait le contrôle et refuse. C'est testé pour toutes les actions concernées.
+3. **Que se passe-t-il si l'assistant se trompe ?** Le code vérifie les cas, les nombres et le genre des éléments, et affiche un avertissement avant la réponse. Il ne voit pas tout : deux phrases fausses sont passées sur 20 réponses. L'assistant ne peut écrire aucune décision.
+4. **Le rejeu triche-t-il en montrant l'avenir ?** Le serveur n'envoie que les cas arrivés, et c'est testé à chaque pas. Une exception est connue : le rang de priorité est calculé sur toute la période.
+5. **Peut-on l'utiliser dans une vraie entreprise ?** Non, c'est une démonstration : un seul analyste, pas de mot de passe, des données rejouées et aucune action exécutée.
+
+### 29.7 Coût
+
+Étapes 28 et 29 : **0,0527 $** (limite : 0,20 $). Total du projet : **1,3732 $**.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Commit** de l'étape 27 par Bedis (l'étape 26 est committée : a6b7e35).
+1. **Commits** des étapes 28 et 29 par Bedis (l'étape 27 est committée : 62feac1).
 2. ~~Mesurer les 7 attaques de val avec l'étiquette du RF cachée ?~~ **Fait** (24.7, 10 réponses par attaque) : aucune n'est écartée.
 3. **Combien d'incidents donner aux agents ?** (ouverte depuis l'étape 11) Conseil d'après l'étape 23 : ceux du budget, donc le tri d'abord, puis v4.
 4. **Faut-il que la vérification du RF soit celle qui confirme,** quand elle existe ? Conseil : non pour l'instant, une autre preuve peut suffire.
@@ -1945,8 +2065,10 @@ Cinq questions possibles avec leurs réponses sont à la fin du notebook.
 7. ~~Remplacer ou compléter l'autoencodeur par un Transformer ?~~ **Non** (étape 26) : l'histoire fait baisser la détection sur val.
 8. **Corriger les fenêtres pour qu'elles ne regardent que le passé ?** Conseil : non maintenant, car il faudrait tout refaire, agents compris. Le citer comme limite dans le rapport.
 9. **Juger les réponses B02 et B03** de l'assistant (notebook 10, partie 8), avec la grille écrite d'avance.
-10. **Corriger le défaut de B14 ?** Conseil : le citer comme limite. Une correction demanderait de nouvelles questions, car ces 30 ont déjà servi.
+10. ~~Corriger le défaut de B14 ?~~ **Fait** (étape 28), avec de nouvelles questions.
+11. **Corriger D01 et D09 ?** Conseil : non, les citer comme limites. Chaque correction demande une nouvelle mesure, et un autre défaut peut apparaître.
+12. **Relire les réponses de l'étape 28** (notebook 10b, partie 5) : la relecture actuelle est celle de Claude.
 
 ## Prochaine étape prévue
 
-Écrire le rapport et la présentation avec le tableau final et les 4 figures du notebook 08, les 2 figures du notebook 09, une phrase sur XGBoost (étape 25.6), une sur le Transformer (étape 26.8), et une démonstration de l'assistant (étape 27.9). L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.
+Écrire le rapport et la présentation avec le tableau final et les 4 figures du notebook 08, les 2 figures du notebook 09, une phrase sur XGBoost (étape 25.6), une sur le Transformer (étape 26.8), et une démonstration de l'interface web avec son assistant (étape 29), en disant que l'assistant n'est pas validé (étape 28.4). L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.

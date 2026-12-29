@@ -6,12 +6,15 @@ import json
 import os
 import re
 from datetime import datetime
+from pathlib import Path
 
 from isocrates.ml.data import ROOT
 
 APP_DIR = ROOT / "data" / "app"                   # ignoré par Git
 REPLAY_FILE = APP_DIR / "rejeu.json"              # écrit par prepare_replay.py
-JOURNAL_FILE = APP_DIR / "decisions.jsonl"        # une décision par ligne
+REAL_JOURNAL_FILE = APP_DIR / "decisions.jsonl"   # le vrai journal de l'analyste, une décision par ligne
+# Pour une démonstration : ISOCRATES_JOURNAL=un_autre_fichier. Le vrai journal n'est alors ni lu ni modifié.
+JOURNAL_FILE = Path(os.environ.get("ISOCRATES_JOURNAL", REAL_JOURNAL_FILE))
 
 # Ce que l'analyste peut décider : trois genres de lignes dans le journal
 ACTION = "action"
@@ -47,6 +50,13 @@ FIELDS = ["heure", "incident", "genre", "cle", "action", "choix", "commentaire"]
 
 class DecisionRefused(Exception):
     """Une règle interdit cette décision. Rien n'est écrit dans le journal."""
+
+
+def questions_file():
+    """Journal des questions posées à l'assistant. Une démonstration a le sien, pour ne pas mélanger."""
+    if JOURNAL_FILE == REAL_JOURNAL_FILE:
+        return APP_DIR / "questions.jsonl"
+    return JOURNAL_FILE.with_name("questions_" + JOURNAL_FILE.name)
 
 
 # ---------- Rejeu ----------
@@ -92,15 +102,18 @@ def is_valid_row(row):
     return row["genre"] in CHOICES and row["choix"] in CHOICES[row["genre"]]
 
 
-def read_journal():
+def read_journal(path=None):
     """Relit tout le journal. Renvoie (décisions valides, nombre de lignes abîmées).
 
+    path : un autre journal, par exemple le journal fictif des essais. Rien : le journal de l'interface.
     Une ligne abîmée est ignorée et comptée, jamais effacée."""
+    if path is None:
+        path = JOURNAL_FILE
     rows = []
     n_damaged = 0
-    if not JOURNAL_FILE.exists():
+    if not path.exists():
         return rows, n_damaged
-    with open(JOURNAL_FILE, encoding="utf-8", errors="replace") as f:
+    with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             if line.strip() == "":
                 continue

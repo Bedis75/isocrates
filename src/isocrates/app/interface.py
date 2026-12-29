@@ -3,7 +3,8 @@
 À lancer depuis la racine du projet :
     streamlit run src/isocrates/app/interface.py
 
-Elle lit data/app/rejeu.json : aucun appel au LLM, ni clé ni internet.
+Elle lit data/app/rejeu.json : aucun appel au LLM, ni clé ni internet. Seule exception : l'assistant
+(assistant_screen.py), quand l'analyste pose une question.
 Les textes écrits par le LLM passent toujours par st.text : ni HTML, ni Markdown, ni image, ni lien.
 """
 import sys
@@ -15,6 +16,7 @@ import pandas as pd
 import streamlit as st
 
 from isocrates.app import logic
+from isocrates.app.assistant_screen import show_assistant
 
 STATUS_TEXT = {"attaque": "attaque", "incertain": "incertain", "fausse_alerte": "fausse alerte"}
 
@@ -294,6 +296,8 @@ def main():
     st.info("Ceci est un rejeu de " + str(len(incidents)) + " incidents choisis parmi les " + str(replay["nb_incidents_val"])
             + " incidents de val. Ce n'est pas une vraie journée complète.")
 
+    if logic.JOURNAL_FILE != logic.REAL_JOURNAL_FILE:
+        st.warning("Journal de démonstration : " + logic.JOURNAL_FILE.name + ". Ce ne sont pas tes vraies décisions.")
     rows, n_damaged = logic.read_journal()
     if n_damaged > 0:
         st.error(str(n_damaged) + " ligne(s) abîmée(s) dans le journal des décisions, ignorée(s) mais pas effacée(s). "
@@ -305,6 +309,7 @@ def main():
     show_last_message()
     arrived = choose_arrived(incidents)
     incident = choose_incident(arrived, states)
+    show_assistant(arrived, rows, n_damaged, incident, logic.questions_file())
     if incident is not None:
         left, right = st.columns(2)
         with left:

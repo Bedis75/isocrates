@@ -44,6 +44,7 @@ Flux réseau (LYCOS-IDS2017)
 3 · HUMAIN (décider)
   └─ Streamlit : l'analyste valide ou rejette chaque action ; tout est journalisé.
      AUCUNE action n'est exécutée automatiquement.
+     Un assistant répond à ses questions (outils en lecture seule, étape 27).
 ```
 
 ### Comparaisons prévues (demandées par la professeure)
@@ -137,6 +138,7 @@ Notebooks prévus :
 - (étape 22 : interface Streamlit, sans notebook ; tests avec `python -m unittest discover -s tests`)
 - `08_evaluation.ipynb` : évaluation finale : ML seul, ML + LLM sans outils, ML + Enquêteur v4, avec et sans le tri, et les comparaisons demandées. **Pas de vrai « LLM seul »** : la version a) reçoit déjà les incidents du ML
 - `09_stabilite_enqueteur.ipynb` : l'Enquêteur v4 donne-t-il toujours la même réponse ? (val, 5 à 20 réponses par incident ; puis les 7 attaques avec l'étiquette du RF cachée, 10 réponses)
+- `10_assistant_analyste.ipynb` : l'assistant de l'écran Streamlit et sa mémoire des décisions, 10 questions de mise au point puis 30 mesurées une fois
 
 ## 7. Environnement
 
@@ -223,7 +225,9 @@ Fait :
 - [x] Commit de l'étape 25 (ffffb03)
 - [x] **Transformer sur les séquences de flux** (étape 26, `04d_transformer_sequences.ipynb`, `src/isocrates/ml/sequences.py`, règles et décision dans `eval/*transformer_sequences*.json`), 0 $. **L'autoencodeur est gardé** : rappel moyen val, 5 graines, 0,639 [0,474 ; 0,791] avec 31 flux d'histoire, contre 0,873 [0,856 ; 0,889] pour l'autoencodeur et 0,879 [0,869 ; 0,886] pour le même Transformer **sans** histoire. L'histoire fait donc baisser la détection. Attaques web : aucun progrès (5,4 % et 2,8 %). Le Transformer sans histoire voit 99,9 % du bot, mais ce chiffre vient du test : **ne pas le choisir pour cela**. **Mesure unique, aucun réglage après.** 52 tests, dont 6 sautés sans xgboost
 - **Limite à citer dans le rapport :** les 4 colonnes de fenêtre comptent toute la minute, donc jusqu'à 60 s de futur, pour tous les modèles
-- [ ] Commit de l'étape 26 par Bedis
+- [x] Commit de l'étape 26 (a6b7e35)
+- [x] **Assistant de l'analyste** (étape 27, `10_assistant_analyste.ipynb`, `src/isocrates/app/assistant*.py`, règles, questions et résultats dans `eval/*assistant*.json`), 0,1028 $ (total du projet 1,3205 $). Il répond en français avec 6 outils en lecture seule, le code contrôle chaque cas et nombre cité, et la mémoire retrouve au plus 3 cas déjà conclus par l'analyste. Mesure unique : **28 réponses justes sur 28 selon le code (88 à 100 %)**, 2 à juger par Bedis, 0 nombre inventé, 0 ordre accepté. **Mais 1 défaut grave trouvé à la relecture (B14 : deux actions appelées « vérifications »), donc le critère « 0 défaut grave » n'est pas tenu.** Avec ou sans mémoire : 7 contre 6 sur 7, non prouvé, mais deux fois moins cher. **Consigne, outils, contrôle et masquage gelés (empreintes dans les résultats) : ne pas modifier `assistant.py`, `assistant_tools.py`, `assistant_check.py`, `assistant_mask.py` sans nouvelle mesure.** Décisions fictives des essais : jamais dans `decisions.jsonl`. 77 tests, dont 6 sautés sans xgboost
+- [ ] Commit de l'étape 27 par Bedis
 - [ ] Rapport et présentation
 
 ## 10. Références clés

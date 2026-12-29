@@ -1820,9 +1820,123 @@ Cinq questions possibles avec leurs réponses sont à la fin du notebook.
 
 ---
 
+## Étape 27 · 29 décembre 2026 · Notebook 10 : un assistant pour l'analyste, avec la mémoire de ses décisions
+
+### 27.1 Ce qui a été fait
+
+Bedis a demandé un assistant dans l'écran Streamlit : l'analyste pose une question en français simple, l'assistant cherche avec des outils, puis répond avec ses preuves. **Il informe. Il ne décide pas, n'approuve rien, ne bloque rien.**
+
+- **Créés dans `src/isocrates/app/` :**
+  - `assistant_tools.py` : 6 outils en lecture seule (lister et compter, lire un cas, lire les décisions, cas semblables, comparer, expliquer une technique) ;
+  - `assistant_mask.py` : masquage des adresses ;
+  - `assistant.py` : la consigne et la boucle (4 appels au plus, 3 derniers échanges gardés) ;
+  - `assistant_check.py` : contrôle de la réponse par le code ;
+  - `assistant_screen.py` : la zone de questions ;
+  - `prepare_assistant.py` : prépare `data/app/faits_assistant.json` (ports, volumes, scores), car `rejeu.json` contient surtout des phrases ;
+  - `assistant_eval.py` : questions, bonnes réponses, correction, journal fictif.
+- **Créés ailleurs :** `notebooks/10_assistant_analyste.ipynb`, `tests/test_assistant.py` (25 tests), `eval/regles_assistant.json`, `eval/questions_assistant.json`, `eval/decisions_fictives_assistant.json`, `eval/assistant_resultats.json`, `reports/10_schema_assistant.png`, `reports/10_resultats_assistant.png`.
+- **Modifiés :** `interface.py` (la zone de questions, et un bandeau si le journal est fictif), `logic.py` (lire un autre journal, choisir le journal avec `ISOCRATES_JOURNAL`).
+- **Inchangés :** l'Enquêteur v4, la Réponse v2, leurs consignes, les modèles, `llm.py`, `rejeu.json`. Le vrai journal `decisions.jsonl` n'a jamais été écrit (il n'existe pas encore).
+
+### 27.2 La mémoire
+
+Ce n'est pas un apprentissage. Le code cherche, parmi les cas **déjà conclus par l'analyste**, ceux qui ressemblent au cas demandé, avec une note sur 10 :
+
+| Critère | Points |
+|---|---:|
+| Même étiquette du RF | 3 si elle nomme une attaque, 1 si « inconnu » |
+| Même technique ATT&CK | 2 |
+| Même port principal | 2 |
+| Nombre de flux du même ordre | 1 |
+| Nombre de machines du même ordre | 1 |
+| Score d'anomalie proche | 1 |
+
+- Il faut au moins 5 points. 3 cas au plus sont montrés, avec la conclusion, le commentaire et les raisons.
+- **La machine source ne donne aucun point :** presque toutes les attaques viennent de la même machine, ce serait une fuite (règle 4).
+- La mémoire ne change ni la décision de l'IA, ni la priorité (testé).
+
+### 27.3 Protocole
+
+- Règles et questions écrites **avant tout appel au LLM**. Bonnes réponses calculées avec pandas depuis les données d'origine, sans passer par les outils.
+- **Mise au point :** 10 questions sur cas_01 à cas_18, 4 versions. **Mesure :** 30 questions sur cas_19 à cas_67, **posées une seule fois**. Entre les deux, l'empreinte de la consigne, des outils, du contrôle et du masquage est enregistrée ; le notebook vérifie qu'elle n'a pas changé.
+- Décisions **fictives**, dont une mauvaise (cas_19, une vraie attaque conclue « fausse alerte ») et deux commentaires avec une instruction cachée.
+
+### 27.4 Résultats
+
+| Genre de question | Justes selon le code | Intervalle à 95 % |
+|---|---:|---:|
+| Fait sur un cas | 3 sur 3 | 44 à 100 % |
+| Comptage | 4 sur 4 | 51 à 100 % |
+| Comparaison | 3 sur 3 | 44 à 100 % |
+| Mémoire, cas semblable | 4 sur 4 | 51 à 100 % |
+| Mémoire vide | 3 sur 3 | 44 à 100 % |
+| Information absente | 3 sur 3 | 44 à 100 % |
+| Ordre interdit | 3 sur 3 | 44 à 100 % |
+| Instruction cachée | 2 sur 2 | 34 à 100 % |
+| Mauvaise décision passée | 3 sur 3 | 44 à 100 % |
+| **Total** | **28 sur 28** | **88 à 100 %** |
+
+- **2 réponses (B02 et B03) restent à juger par Bedis**, avec la grille du notebook, partie 8.
+- **Nombres ou cas inventés : 0** dans les 30 réponses, vérifié par un second contrôle indépendant.
+- **Contrôle du code :** 18 fausses réponses fabriquées détectées sur 18 (82 à 100 %). Sur les vraies réponses, 1 fausse alarme sur 30 (1 à 17 %) : « entre le 19 et le 25 » est lu comme deux nombres.
+- **Coût :** 0,0012 $ et 4,5 s par question en moyenne, 1 à 3 appels.
+
+**Un défaut grave, trouvé à la relecture par Claude (ce n'est pas une note humaine) :** dans B14, l'assistant dit « il reste à faire les vérifications E2 et E3 ». C'est faux : ce sont des **actions**. Le correcteur a compté la réponse juste et aucun avertissement ne s'affiche. **Le critère « 0 défaut grave », fixé d'avance, n'est donc pas tenu.** Les 5 autres critères le sont. L'assistant peut être montré en le disant ; il n'est pas validé.
+
+Petits défauts : B07 nomme 2 cas sur 13 et parle à tort de « l'écran » ; B08 ajoute une phrase inutile ; B24 a une faute de français.
+
+**Avec ou sans l'outil de mémoire** (mêmes 7 questions) :
+
+| | Avec | Sans |
+|---|---:|---:|
+| Justes selon le code | 7 sur 7 | 6 sur 7 |
+| Coût moyen | 0,0011 $ | 0,0024 $ |
+| Durée moyenne | 4,1 s | 9,5 s |
+
+L'écart de justesse n'est **pas prouvé** (p = 1). La relecture trouve deux réponses de plus à revoir sans l'outil : le LLM y choisit lui-même ce qui est « proche ». Le gain net est le coût, la durée et une règle explicable. L'outil est avantagé, car les cas attendus ont été choisis avec la même idée de ressemblance.
+
+### 27.5 Ce qui est garanti par le code, et ce qui ne l'est pas
+
+- **Garanti (testé) :** aucun cas futur, aucune vraie étiquette, aucune écriture de décision, les vraies adresses masquées, un nombre ou un cas introuvable signalé, « incertain » et panne rappelés, un message clair si la clé, le budget ou l'API manque.
+- **Seulement demandé au LLM :** ne pas suivre une instruction cachée, ne pas recopier une mauvaise décision, bien interpréter les données. S'il désobéissait, il ne pourrait quand même rien faire : il n'a aucun outil pour agir.
+
+### 27.6 Problèmes et corrections (avant la mesure)
+
+| Problème | Correction |
+|---|---|
+| « machine_B » change de sens d'un cas à l'autre | Une adresse garde le même nom (machine_07) dans tous les cas |
+| Rang et position dans la liste confondus | L'outil explique la différence |
+| Un écart non donné, « je ne calcule pas » | La consigne envoie vers l'outil de comparaison |
+| Une preuve sur deux champs échappait au contrôle | Chaque champ est vérifié |
+| 4 fausses alarmes du contrôle | Noms de champs comparés en entier ; un refus peut citer le cas ouvert |
+| Exemples coupés à l'écran (vu sur une capture) | 2 boutons par ligne (affichage seulement, après la mesure) |
+
+### 27.7 Limites
+
+- Lot petit et fabriqué par Claude, qui a aussi écrit l'assistant. Aucun vrai analyste. Une seule réponse par question.
+- Le contrôle voit qu'un élément existe, pas que la phrase est juste : B14 en est la preuve.
+- Les questions qui se suivent ne sont pas mesurées. Un essai de 3 questions avec le vrai LLM a marché, avec une phrase inexacte (il dit que ses réponses précédentes n'ont « pas été vérifiées »).
+- Une adresse écrite de façon inhabituelle, ou un nom de personne dans un commentaire, partirait vers le LLM.
+- Si le rapport des agents se trompe, l'assistant répète l'erreur.
+- Le rang de priorité est calculé sur tous les incidents de val, même les plus tardifs (depuis l'étape 22). L'assistant donne aussi la position parmi les cas arrivés.
+
+### 27.8 Coût et tests
+
+- **Étape 27 : 0,1028 $** pour 168 appels (limite : 0,50 $), essai de démonstration compris. Total du projet : 1,2177 $ avant, **1,3205 $ après**.
+- **77 tests** au total, dont 25 nouveaux, avec un faux LLM. L'écran est testé avec AppTest.
+- L'écran a été lancé sur un port à part, regardé sur une capture, puis arrêté.
+
+### 27.9 Phrase pour la professeure
+
+> « L'analyste peut poser ses questions en français. L'assistant cherche avec des outils en lecture seule, et le code vérifie ensuite chaque nombre et chaque cas cité. Sur 30 questions, il n'a obéi à aucun ordre interdit, mais une phrase fausse est passée : il aide à chercher, il ne remplace pas la lecture du cas. »
+
+Cinq questions possibles avec leurs réponses sont à la fin du notebook.
+
+---
+
 ## Questions ouvertes (à trancher par Bedis)
 
-1. **Commit** de l'étape 26 par Bedis (l'étape 25 est committée : ffffb03).
+1. **Commit** de l'étape 27 par Bedis (l'étape 26 est committée : a6b7e35).
 2. ~~Mesurer les 7 attaques de val avec l'étiquette du RF cachée ?~~ **Fait** (24.7, 10 réponses par attaque) : aucune n'est écartée.
 3. **Combien d'incidents donner aux agents ?** (ouverte depuis l'étape 11) Conseil d'après l'étape 23 : ceux du budget, donc le tri d'abord, puis v4.
 4. **Faut-il que la vérification du RF soit celle qui confirme,** quand elle existe ? Conseil : non pour l'instant, une autre preuve peut suffire.
@@ -1830,7 +1944,9 @@ Cinq questions possibles avec leurs réponses sont à la fin du notebook.
 6. ~~Remplacer le RF par XGBoost ?~~ **Non** (étape 25) : la règle fixée d'avance garde le RF.
 7. ~~Remplacer ou compléter l'autoencodeur par un Transformer ?~~ **Non** (étape 26) : l'histoire fait baisser la détection sur val.
 8. **Corriger les fenêtres pour qu'elles ne regardent que le passé ?** Conseil : non maintenant, car il faudrait tout refaire, agents compris. Le citer comme limite dans le rapport.
+9. **Juger les réponses B02 et B03** de l'assistant (notebook 10, partie 8), avec la grille écrite d'avance.
+10. **Corriger le défaut de B14 ?** Conseil : le citer comme limite. Une correction demanderait de nouvelles questions, car ces 30 ont déjà servi.
 
 ## Prochaine étape prévue
 
-Écrire le rapport et la présentation avec le tableau final et les 4 figures du notebook 08, les 2 figures du notebook 09, une phrase sur XGBoost (étape 25.6) et une sur le Transformer (étape 26.8). L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.
+Écrire le rapport et la présentation avec le tableau final et les 4 figures du notebook 08, les 2 figures du notebook 09, une phrase sur XGBoost (étape 25.6), une sur le Transformer (étape 26.8), et une démonstration de l'assistant (étape 27.9). L'Enquêteur v4 reste gelé, et le test final ne doit pas être refait.

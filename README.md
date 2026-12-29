@@ -23,7 +23,8 @@ Données : LYCOS-IDS2017, découpage temporel. L'évaluation complète est dans 
 | ML + Enquêteur (LLM avec outils) | 32 | 27 |
 
 - **Stabilité de l'Enquêteur** (validation, `notebooks/09_stabilite_enqueteur.ipynb`). Aucune des 7 attaques n'est écartée en 20 réponses, ni en 10 réponses quand l'étiquette du Random Forest est cachée. Mais 17 fausses alertes sur 60 sont lues ou non selon le hasard du LLM.
-- **Coût.** Environ 0,004 $ par incident à lire, 1,22 $ pour tout le projet.
+- **Coût.** Environ 0,004 $ par incident à lire, 0,001 $ par question à l'assistant, 1,32 $ pour tout le projet.
+- **Assistant de l'analyste** (`notebooks/10_assistant_analyste.ipynb`). 28 réponses justes sur 28 selon le correcteur automatique (88 à 100 %), aucun ordre accepté. Mais une phrase fausse, trouvée à la relecture, est passée sans avertissement.
 
 ![Incidents à lire selon la configuration](reports/08_configurations.png)
 
@@ -35,6 +36,7 @@ Données : LYCOS-IDS2017, découpage temporel. L'évaluation complète est dans 
 - **Beaucoup de fausses alertes :** 93 % des incidents gardés par le tri.
 - **Un peu de futur dans 4 colonnes :** les comptages par minute incluent jusqu'à 60 s après le flux, pour tous les modèles.
 - **Un seul réseau de test,** et aucun analyste n'a essayé l'interface.
+- **Assistant peu mesuré :** 30 questions écrites par nous, avec des décisions fictives. Le contrôle repère un nombre ou un cas inventé, pas une phrase mal interprétée.
 - **Pas de comparaison avec un LLM seul :** toutes les versions reçoivent les incidents préparés par le ML.
 
 ## Interface de l'analyste
@@ -59,12 +61,33 @@ Ce script écrit `data/app/rejeu.json`. Il a besoin des données, des modèles e
 streamlit run src/isocrates/app/interface.py
 ```
 
-`Ctrl+C` pour l'arrêter. Elle marche sans clé API ni internet, et n'est visible que depuis cet ordinateur.
+`Ctrl+C` pour l'arrêter. Elle marche sans clé API ni internet (sauf l'assistant), et n'est visible que depuis cet ordinateur.
 
 - **Aucune action n'est exécutée.** L'interface note seulement les décisions, dans `data/app/decisions.jsonl`. Ce fichier n'est pas dans Git : à sauvegarder si les décisions comptent.
 - **Une action qui change le système** (filtrage, double authentification...) ne peut être approuvée qu'après une vérification qui confirme l'attaque, et jamais si l'incident est conclu « fausse alerte ».
 - Les incidents sont affichés avec un **numéro neutre** (`cas_01` à `cas_67`), dans l'ordre d'arrivée. Le journal garde l'identifiant d'origine.
 - C'est un **rejeu** de 67 incidents choisis, pas une vraie journée de trafic.
+
+### L'assistant
+
+L'analyste pose une question (« pourquoi ce cas est-il urgent ? », « est-ce que j'ai déjà vu un cas pareil ? »). L'assistant cherche avec des outils en lecture seule et montre ses preuves. **Il ne décide rien et n'agit pas.**
+
+Préparer ses données, une seule fois, après l'étape 1 (0 $) :
+
+```bash
+python src/isocrates/app/prepare_assistant.py
+```
+
+Il a besoin d'internet et de la clé `ANTHROPIC_API_KEY` dans `.env`. Sans elle, un message s'affiche et le reste de l'écran marche. Les questions sont gardées dans `data/app/questions.jsonl`, sans adresse IP.
+
+**Pour une démonstration,** avec des décisions fictives et sans toucher au vrai journal :
+
+```bash
+python src/isocrates/app/assistant_eval.py
+ISOCRATES_JOURNAL=$PWD/data/app/decisions_fictives_demo.jsonl streamlit run src/isocrates/app/interface.py --server.port 8503
+```
+
+![Schéma de l'assistant](reports/10_schema_assistant.png)
 
 ## Tests (sans LLM)
 

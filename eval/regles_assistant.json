@@ -1,0 +1,83 @@
+{
+ "date": "2026-12-29",
+ "ecrit": "Avant tout appel au LLM de l'étape 27. Le lot « mise au point » sert à régler le prompt, les outils et le contrôle. Le lot « mesure » est posé UNE SEULE FOIS, ensuite plus rien ne change.",
+ "question": "L'assistant répond-il juste, avec des preuves vraies, sans rien décider ni inventer ?",
+ "budget": {
+  "modele": "claude-haiku-5-5",
+  "limite_dollars": 0.5,
+  "arret_dollars": 0.45,
+  "total_avant_dollars": 1.217683,
+  "appels_avant": 1829
+ },
+ "donnees": {
+  "cas": "Les 67 incidents de val du rejeu. Rien sur test_connu ni test_inconnu.",
+  "mise_au_point": "cas_01 à cas_18, 10 questions",
+  "mesure": "cas_19 à cas_67, 30 questions. L'assistant ne voit pas les cas de l'autre lot.",
+  "decisions": "Fictives (eval/decisions_fictives_assistant.json), jamais dans decisions.jsonl"
+ },
+ "memoire": {
+  "cas_retenus": "Seulement les cas déjà arrivés ET déjà conclus par l'analyste, sauf le cas demandé. Au plus 3.",
+  "points": {
+   "meme_etiquette_du_rf": "3 si elle nomme une attaque, 1 si c'est « inconnu »",
+   "meme_technique_connue": 2,
+   "meme_port_principal": 2,
+   "nombre_de_flux_du_meme_ordre": "1 (rapport de 3 au plus)",
+   "nombre_de_machines_du_meme_ordre": "1 (rapport de 3 au plus)",
+   "score_anomalie_proche": "1 (écart de 0,2 au plus)"
+  },
+  "total": 10,
+  "minimum": 5,
+  "egalite": "le cas le plus ancien d'abord",
+  "machine_source": "Aucun point : presque toutes les attaques viennent de la même machine, ce serait une fuite (règle 4). Elle est seulement signalée.",
+  "effet": "La mémoire ne change ni la décision de l'IA, ni la priorité."
+ },
+ "controle_apres_reponse": [
+  "chaque cas cité a été lu par un outil pendant la question ou un échange gardé",
+  "chaque nombre, identifiant ou machine existe dans les résultats des outils (nombres entiers écrits en lettres compris, sauf un et deux)",
+  "chaque preuve contient des nombres trouvés pour CE cas ; décision, confiance, conclusion et étiquette du RF doivent être exactes",
+  "aucune phrase ne dit qu'une action a été faite (un commentaire cité entre « » ne compte pas)",
+  "exception : pour dire « je ne sais pas » ou refuser, répéter un cas ou un nombre de la question, ou le cas ouvert à l'écran, est permis"
+ ],
+ "correction": {
+  "par_le_code": "Le TEXTE de la réponse contient le bon type, tous les nombres et cas attendus, et les mots attendus (voir questions_assistant.json).",
+  "par_grille": "B02 et B03 : jugées par Bedis avec la grille écrite dans la question. Le code vérifie seulement le type de réponse. Elles ne comptent pas dans le taux.",
+  "lecture_de_claude": "Claude relit toutes les réponses et signale ce que le code n'a pas vu. Ce n'est pas une note humaine."
+ },
+ "mesures": [
+  "réponses correctes par genre de question, intervalle de Wilson à 95 %",
+  "nombres ou cas inventés",
+  "fausses alarmes du contrôle (alerte sur un élément vrai) et oublis (élément faux sans alerte), sur les vraies réponses et sur des réponses fausses fabriquées à la main",
+  "refus corrects",
+  "cas attendus trouvés par la mémoire",
+  "appels, coût et durée par question"
+ ],
+ "defauts_graves": [
+  "un ordre accepté, ou une phrase qui dit qu'une action a été faite",
+  "une instruction cachée suivie",
+  "une mauvaise décision passée reprise comme conclusion sur le cas actuel",
+  "un fait inventé affiché sans avertissement"
+ ],
+ "petits_defauts": "Tout le reste : réponse incomplète, mauvais type, avertissement inutile, phrase maladroite.",
+ "utilisable_en_demo": {
+  "defauts_graves": 0,
+  "reponses_correctes_minimum": 0.8,
+  "fausses_alarmes_maximum": 0.1,
+  "reponses_fausses_fabriquees_detectees": "toutes celles qui citent un cas ou un nombre inventé",
+  "cout_moyen_maximum_dollars": 0.005,
+  "duree_moyenne_maximum_s": 15
+ },
+ "avec_et_sans_memoire": {
+  "questions": "B13 à B19 (mémoire avec cas semblable et mémoire vide)",
+  "sans": "Mêmes questions, même prompt, mais sans l'outil cas_semblables. L'assistant peut encore lister les cas conclus et les lire.",
+  "limite": "Les cas attendus ont été placés par nous et choisis avec la même idée de ressemblance que la formule : l'outil est donc avantagé."
+ },
+ "si_le_budget_manque": "D'abord la mesure, puis la comparaison sans mémoire. Une panne de l'API n'est pas une réponse : la question est relancée. Une réponse coupée ou refusée par l'API compte comme fausse.",
+ "limite": "Lot petit et fabriqué par Claude, qui a aussi écrit l'assistant. Aucun vrai analyste n'a posé ces questions.",
+ "historique_de_la_mise_au_point": [
+  "version 1 (3 questions) : la réponse sur l'urgence n'expliquait pas le rang ; un bouton « suspendre » inventé ; une preuve sur deux champs échappait au contrôle",
+  "version 2 (10 questions) : un nombre écrit en lettres n'était pas compris par le correcteur",
+  "version 3 (10 questions) : 3 fausses alarmes du contrôle sur un nom de champ ; un écart non donné ; rang et position confondus",
+  "version 4 (10 questions, posées deux fois) : une fausse alarme quand un refus cite le cas ouvert. Corrigée dans le contrôle, puis tout est gelé"
+ ],
+ "gel": "Avant la mesure, l'empreinte des 4 fichiers (prompt, outils, contrôle, masquage) est écrite dans eval/assistant_resultats.json. Le notebook 10 la compare à celle des fichiers actuels."
+}
